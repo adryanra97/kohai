@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Html, OrthographicCamera, useAnimations, useGLTF } from "@react-three/drei";
+import { Html, Line, OrthographicCamera, useAnimations, useGLTF } from "@react-three/drei";
 import { createContext, Suspense, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -31,6 +31,22 @@ function NPC({ f, ...rest }: Parameters<typeof Person>[0] & { f: FloorId }) {
   return <Person {...rest} show={useContext(ViewCtx) === f} />;
 }
 import {
+  ACUnit,
+  Bicycle,
+  Bonsai,
+  Calendar,
+  CorkBoard,
+  Daruma,
+  DeskClutter,
+  Ikebana,
+  Kamidana,
+  Lockers,
+  PostBox,
+  SteelCabinet,
+  TateKanban,
+  UtilityPole,
+  WallClock,
+  WaterServer,
   Kakejiku,
   Lantern,
   LiftDoors,
@@ -220,7 +236,12 @@ function Desks({ f, lit }: { f: FloorId; lit: Set<string> }) {
   return (
     <>
       {mine.map(([slug, d], i) => (
-        <DeskSet key={slug} x={d.x} z={d.z} rot={d.rot} lit={lit.has(slug)} tray={i % 2 === 0} />
+        <group key={slug}>
+          <DeskSet x={d.x} z={d.z} rot={d.rot} lit={lit.has(slug)} tray={i % 2 === 0} />
+          <group position={[d.x, 0, d.z]} rotation={[0, d.rot, 0]}>
+            <DeskClutter seed={i + slug.length} />
+          </group>
+        </group>
       ))}
       {(SPARE_DESKS[f] ?? []).map((d, i) => (
         <DeskSet key={`spare${i}`} x={d.x} z={d.z} rot={d.rot} tray={i === 1} />
@@ -261,6 +282,17 @@ function Executive({ lit, onSelectFloor, waiting, stamp }: FloorProps & { waitin
       <Prop name="loungeChair" position={[2.9, 0, 5.2]} rotation={-PI / 2} />
       <Prop name="pottedPlant" position={[7.5, 0, 6.4]} />
       <Sakura p={[4.6, FLOOR_Y, 6.3]} s={0.9} />
+      <Daruma p={[2.25, 0.43, 1.72]} s={1.2} />
+      <Kamidana p={[4.6, 1.05, 0.02]} />
+      <WallClock p={[0.04, 1.0, 2.6]} r={PI / 2} />
+      <Calendar p={[3.75, 0.85, 0.07]} />
+      <SteelCabinet p={[0.25, FLOOR_Y, 3.3]} r={PI / 2} />
+      <SteelCabinet p={[0.25, FLOOR_Y, 3.75]} r={PI / 2} tall />
+      <TatamiCorner p={[5.7, FLOOR_Y, 4.7]} w={2} d={2} />
+      <Shoji p={[5.67, FLOOR_Y, 6.7]} w={1.4} r={PI / 2} />
+      <Bonsai p={[7.55, FLOOR_Y, 4.2]} />
+      <WaterServer p={[4.6, FLOOR_Y, 3.9]} />
+      <Prop name="coatRackStanding" position={[4.0, 0, 6.5]} />
       <Sign f="6F" p={[t.x, 1.0, 0.1]} ja="承認" en="Board approvals" />
       <Html position={[t.x - 0.35, 0.75, t.z]} center zIndexRange={[15, 0]}>
         {show && waiting > 0 && <div className="inbox3d">{waiting} waiting for you</div>}
@@ -325,6 +357,14 @@ function DataAI({ lit, onSelectFloor }: FloorProps) {
       <Prop name="tableRound" position={[6.4, 0, 4.9]} />
       <Prop name="stoolBar" position={[6.0, 0, 5.4]} />
       <Prop name="stoolBar" position={[6.9, 0, 5.5]} />
+      <SteelCabinet p={[0.25, FLOOR_Y, 4.6]} r={PI / 2} />
+      <SteelCabinet p={[0.25, FLOOR_Y, 5.05]} r={PI / 2} />
+      <SteelCabinet p={[0.25, FLOOR_Y, 5.5]} r={PI / 2} tall />
+      <WallClock p={[5.0, 1.1, 0.05]} />
+      <Calendar p={[4.3, 0.85, 0.07]} />
+      <CorkBoard p={[0.04, 0.9, 2.2]} r={PI / 2} w={0.7} />
+      <WaterServer p={[2.2, FLOOR_Y, 6.4]} />
+      <Copier x={7.55} z={3.6} r={-PI / 2} />
     </Storey>
   );
 }
@@ -346,6 +386,14 @@ function Engineering({ lit, onSelectFloor }: FloorProps) {
       <Prop name="cardboardBoxClosed" position={[7.5, 0, 6.1]} rotation={0.4} />
       <Prop name="cardboardBoxClosed" position={[7.35, 0.25, 6.05]} rotation={0.2} />
       <Prop name="pottedPlant" position={[7.6, 0, 4.2]} />
+      <WallClock p={[2.0, 1.05, 0.05]} />
+      <Calendar p={[0.04, 0.85, 1.8]} r={PI / 2} />
+      <SteelCabinet p={[7.6, FLOOR_Y, 2.8]} r={-PI / 2} tall />
+      <SteelCabinet p={[7.6, FLOOR_Y, 3.25]} r={-PI / 2} />
+      <Prop name="coatRackStanding" position={[0.45, 0, 4.1]} />
+      <WaterServer p={[5.3, FLOOR_Y, 0.35]} />
+      <Copier x={6.9} z={4.6} r={-PI / 2} />
+      <Daruma p={[5.4, 0.43, 2.75]} />
       <NPC f="3F" model="male-f" label="OB" start={[1.2, 5.9]} carry="cart" plan={[
         { to: [4.4, 5.9], then: "interact-right", wait: 2600, face: PI, say: "Ocha dozo" },
         { to: [6.8, 5.4], then: "idle", wait: 900 },
@@ -375,6 +423,20 @@ function Analysis({ lit, onSelectFloor }: FloorProps) {
       <Box p={[t.x + 0.25, FLOOR_Y + 0.43, t.z + 0.05]} s={[0.2, 0.02, 0.28]} c="#fffaf0" r={0.3} />
       <Whiteboard p={[7.7, FLOOR_Y, 2.0]} r={-PI / 2} />
       <Prop name="plantSmall2" position={[7.6, 0, 0.3]} />
+      <Ikebana p={[t.x, FLOOR_Y + 0.42, t.z - 0.12]} />
+      <WallClock p={[3.7, 1.05, 0.05]} />
+      <CorkBoard p={[2.3, 0.9, 0.05]} />
+      <Calendar p={[0.04, 0.9, 1.8]} r={PI / 2} />
+      <SteelCabinet p={[0.25, FLOOR_Y, 4.6]} r={PI / 2} />
+      <SteelCabinet p={[0.25, FLOOR_Y, 5.05]} r={PI / 2} tall />
+      <Copier x={5.9} z={4.3} />
+      <Box p={[6.75, FLOOR_Y + 0.2, 4.3]} s={[0.5, 0.4, 0.4]} c="#b9bdc8" />
+      <Box p={[6.75, FLOOR_Y + 0.42, 4.3]} s={[0.3, 0.04, 0.22]} c="#fffaf0" />
+      <Prop name="loungeSofa" position={[6.2, 0, 5.6]} rotation={-PI / 2} />
+      <Prop name="tableCoffee" position={[5.9, 0, 6.35]} />
+      <Prop name="pottedPlant" position={[7.6, 0, 6.5]} />
+      <Bonsai p={[5.2, FLOOR_Y, 3.9]} />
+      <WaterServer p={[3.8, FLOOR_Y, 6.5]} />
       <Sign f="2F" p={[t.x, 1.05, 0.1]} ja="会議室" en="Meeting room" />
       {/* design corner */}
       <Prop name="rugRectangle" position={[2.0, 0.005, 5.6]} />
@@ -406,6 +468,14 @@ function Quality({ lit, onSelectFloor }: FloorProps) {
       <Prop name="pottedPlant" position={[7.6, 0, 6.4]} />
       <Sakura p={[0.6, FLOOR_Y, 6.3]} s={0.9} />
       <Prop name="kitchenFridgeSmall" position={[3.6, 0, 6.6]} />
+      <Lockers p={[0.25, FLOOR_Y, 2.3]} r={PI / 2} />
+      <CorkBoard p={[2.75, 0.9, 0.05]} />
+      <WallClock p={[5.3, 1.05, 0.05]} />
+      <Calendar p={[0.04, 0.85, 3.2]} r={PI / 2} />
+      <SteelCabinet p={[7.6, FLOOR_Y, 4.6]} r={-PI / 2} />
+      <SteelCabinet p={[7.6, FLOOR_Y, 5.05]} r={-PI / 2} tall />
+      <WaterServer p={[4.4, FLOOR_Y, 6.5]} />
+      <Prop name="plantSmall1" position={[2.4, 0, 0.3]} />
     </Storey>
   );
 }
@@ -426,7 +496,12 @@ function Lobby({ onSelectFloor, onSelectShelf }: { onSelectFloor: (f: FloorId) =
       <Box p={[2.8, 0.3, 2.9]} s={[1.6, 0.5, 0.45]} c="#9a6a45" />
       <Box p={[2.8, 0.57, 2.9]} s={[1.7, 0.04, 0.55]} c="#f1e8d8" />
       <ManekiNeko p={[2.25, 0.59, 2.95]} r={0.3} />
-      <Prop name="lampRoundTable" position={[3.3, 0.54, 2.82]} />
+      <Prop name="lampRoundTable" position={[3.4, 0.54, 2.82]} />
+      <Ikebana p={[2.9, 0.59, 3.0]} />
+      <WallClock p={[0.04, 1.1, 2.0]} r={PI / 2} />
+      <Box p={[0.75, FLOOR_Y + 0.005, 5.5]} s={[0.9, 0.01, 0.9]} c="#4a5a6e" />
+      <Bonsai p={[1.6, FLOOR_Y, 0.4]} />
+      <Prop name="pottedPlant" position={[5.4, 0, 6.5]} />
       {/* skill library, one shelf per bookcase */}
       {SHELVES.map((shelf, i) => (
         <group
@@ -620,53 +695,171 @@ function Neighbourhood() {
   const view = useContext(ViewCtx);
   const shown = view === "building";
   const road = ROOM_D + 3.6;
+  const right = ROOM_W + 4.2;
   return (
     <group visible={shown}>
       {/* ground */}
       <mesh position={[ROOM_W / 2, -0.12, ROOM_D / 2 - 4]} receiveShadow>
         <boxGeometry args={[60, 0.04, 34]} />
-        <meshStandardMaterial color="#6f7d63" />
+        <meshStandardMaterial color="#7d8a6c" />
       </mesh>
-      {/* neighbours: left, right, and a taller row behind */}
-      <Tower x={-4.6} z={3.6} w={5.2} d={6} h={9} color="#c9b8a3" seed={11} sign="#d8432f" />
-      <Tower x={-10.6} z={2.6} w={5} d={7} h={5.5} color="#a9b6c6" seed={23} />
-      <Tower x={ROOM_W + 4.2} z={3.8} w={4.6} d={6} h={6.6} color="#b8a7c9" seed={37} sign="#3f6fb8" />
-      <Tower x={ROOM_W + 9.8} z={2.4} w={5} d={7} h={11} color="#c3c9b4" seed={41} />
-      <Tower x={-2} z={-6} w={6} d={5} h={19} color="#8e9bb3" seed={53} />
-      <Tower x={6} z={-7} w={7} d={6} h={15} color="#b9a58f" seed={61} sign="#2e7d5b" />
-      <Tower x={14.5} z={-5.5} w={5} d={5} h={22} color="#9aa3ad" seed={71} />
+      {/* left: an izakaya building; right: a konbini with offices above */}
+      <Tower x={-4.6} z={3.6} w={5.2} d={6} h={9} color="#c9b8a3" seed={11} />
+      <Tower x={right} z={3.8} w={4.6} d={6} h={6.6} color="#b8a7c9" seed={37} />
+      {/* behind: taller office towers */}
+      <Tower x={-2} z={-6} w={6} d={5} h={19} color="#8e9bb3" seed={53} sign="#2e7d5b" />
+      <Tower x={6} z={-7} w={7} d={6} h={15} color="#b9a58f" seed={61} />
+      <Tower x={14.5} z={-5.5} w={5} d={5} h={22} color="#9aa3ad" seed={71} sign="#3f6fb8" />
       <Tower x={-10} z={-5} w={6} d={5} h={13} color="#c7b4a0" seed={83} />
-      {/* a small shop and a shrine gate across the side street */}
-      <group position={[-4.6, 0, ROOM_D + 1.0]}>
-        <Box p={[0, 0.02, 0]} s={[5, 0.04, 1.6]} c="#c9c2b4" />
+      <Tower x={ROOM_W + 9.8} z={2.4} w={5} d={7} h={11} color="#c3c9b4" seed={41} />
+      <TraditionalHouse x={-10.6} z={3.2} />
+      {/* konbini shopfront */}
+      <group position={[right, 0, 6.82]}>
+        <Box p={[0, 0.55, 0]} s={[4.4, 1.0, 0.04]} c="#dff1ff" glow={0.6} />
+        <Box p={[0, 1.18, 0.02]} s={[4.6, 0.12, 0.06]} c="#f59a3c" glow={0.4} />
+        <Box p={[0, 1.3, 0.02]} s={[4.6, 0.12, 0.06]} c="#2e9b62" glow={0.4} />
+        <Box p={[0, 1.42, 0.02]} s={[4.6, 0.12, 0.06]} c="#3f6fb8" glow={0.4} />
+        <VendingMachine p={[-2.55, 0, 0.3]} />
+        <VendingMachine p={[-2.0, 0, 0.3]} color="#3f6fb8" />
+        <Bicycle p={[1.2, 0, 0.55]} r={0.1} />
+        <Bicycle p={[1.75, 0, 0.6]} r={-0.1} color="#e57a96" />
       </group>
-      <group position={[ROOM_W + 4.2, 0, ROOM_D + 1.6]}>
-        <Box p={[-0.9, 0.6, 0]} s={[0.12, 1.2, 0.12]} c="#c8402e" />
-        <Box p={[0.9, 0.6, 0]} s={[0.12, 1.2, 0.12]} c="#c8402e" />
-        <Box p={[0, 1.22, 0]} s={[2.3, 0.1, 0.16]} c="#c8402e" />
-        <Box p={[0, 1.05, 0]} s={[2.0, 0.07, 0.1]} c="#c8402e" />
+      {/* izakaya shopfront: red lanterns and a noren */}
+      <group position={[-4.6, 0, 6.62]}>
+        <Box p={[0, 0.55, 0]} s={[4.8, 1.0, 0.04]} c="#5b3a26" />
+        <Box p={[0.6, 0.5, 0.02]} s={[1.4, 0.8, 0.02]} c="#ffd9a0" glow={0.7} />
+        <Noren p={[0.0, 0, 0.06]} w={1.2} />
+        <Lantern p={[-1.0, 1.05, 0.18]} />
+        <Lantern p={[1.6, 1.05, 0.18]} />
+        <Box p={[0, 1.25, 0.04]} s={[4.9, 0.18, 0.08]} c="#2a2238" />
       </group>
-      {/* trees along the street */}
-      {[-8, -4.5, 12.5, 16].map((x, i) => (
-        <Sakura key={i} p={[x, 0, ROOM_D + 2.2]} s={1.2} />
+      <TateKanban p={[-2.25, 3.0, 6.75]} color="#d8432f" />
+      <TateKanban p={[right - 2.0, 3.2, 6.95]} color="#f3b54a" />
+      <TateKanban p={[-6.6, 5.5, 6.75]} color="#3f6fb8" h={2.0} />
+      {[
+        [-2.25, 3.0, 6.82, "居酒屋"],
+        [right - 2.0, 3.2, 7.02, "歯科"],
+        [-6.6, 5.5, 6.82, "カラオケ"],
+      ].map(([x, y, z, t]) => (
+        <Html key={t as string} transform position={[x as number, y as number, z as number]} distanceFactor={3.2} zIndexRange={[4, 0]}>
+          {shown && <div className="kanban3d">{t}</div>}
+        </Html>
       ))}
+      <Html transform position={[right, 1.3, 6.9]} distanceFactor={3.2} zIndexRange={[4, 0]}>
+        {shown && <div className="konbini3d">コンビニ</div>}
+      </Html>
+      {/* air conditioners and balconies on the neighbours */}
+      {[2.2, 4.4, 6.6].map((y) => (
+        <group key={y}>
+          <ACUnit p={[-2.3, y - 0.4, 6.72]} />
+          <ACUnit p={[right + 1.3, y - 0.3, 6.92]} />
+        </group>
+      ))}
+      {/* a shrine gate down the side street */}
+      <group position={[ROOM_W + 1.6, 0, ROOM_D + 1.0]} rotation={[0, -0.3, 0]}>
+        <Box p={[-0.7, 0.6, 0]} s={[0.12, 1.2, 0.12]} c="#c8402e" />
+        <Box p={[0.7, 0.6, 0]} s={[0.12, 1.2, 0.12]} c="#c8402e" />
+        <Box p={[0, 1.22, 0]} s={[1.9, 0.1, 0.16]} c="#c8402e" />
+        <Box p={[0, 1.05, 0]} s={[1.6, 0.07, 0.1]} c="#c8402e" />
+      </group>
       {/* traffic */}
       <Car lane={road - 0.55} speed={2.2} color="#e57a96" offset={0} />
       <Car lane={road + 0.55} speed={-1.6} color="#5a7fd6" offset={9} />
       <Car lane={road - 0.55} speed={2.2} color="#f3b54a" offset={22} />
       <Car lane={road + 0.55} speed={-1.6} color="#fffaf0" offset={27} />
+      <Car lane={road + 0.55} speed={-1.6} color="#2e7d5b" offset={40} />
     </group>
   );
 }
 
+function TraditionalHouse({ x, z }: { x: number; z: number }) {
+  return (
+    <group position={[x, 0, z]}>
+      <Box p={[0, 0.8, 0]} s={[4.6, 1.6, 4.4]} c="#efe6d4" />
+      <Box p={[0, 0.25, 2.21]} s={[4.6, 0.5, 0.02]} c="#5b3a26" />
+      {[-1.4, 0, 1.4].map((dx) => (
+        <Box key={dx} p={[dx, 0.95, 2.21]} s={[0.9, 0.7, 0.02]} c="#f6efdf" glow={0.25} />
+      ))}
+      {/* kawara roof */}
+      <mesh position={[0, 2.05, 1.15]} rotation={[0.55, 0, 0]} castShadow>
+        <boxGeometry args={[5.2, 0.12, 2.8]} />
+        <meshStandardMaterial color="#4a5060" flatShading />
+      </mesh>
+      <mesh position={[0, 2.05, -1.15]} rotation={[-0.55, 0, 0]} castShadow>
+        <boxGeometry args={[5.2, 0.12, 2.8]} />
+        <meshStandardMaterial color="#4a5060" flatShading />
+      </mesh>
+      <Box p={[0, 2.75, 0]} s={[5.3, 0.12, 0.2]} c="#3b4050" />
+      <Sakura p={[2.8, 0, 2.6]} s={1.3} />
+      <Bonsai p={[-2.0, 0, 2.6]} />
+    </group>
+  );
+}
+
+/** Sakura petals drifting over the street. */
+function Petals({ count = 140 }: { count?: number }) {
+  const view = useContext(ViewCtx);
+  const shown = view === "building" || view === "1F";
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const seeds = useMemo(
+    () =>
+      Array.from({ length: count }, (_, i) => ({
+        x: -10 + ((i * 7.31) % 28),
+        y: (i * 3.17) % 9,
+        z: ROOM_D - 1 + ((i * 1.93) % 6),
+        s: 0.25 + ((i * 0.37) % 0.35),
+        ph: i * 0.7,
+      })),
+    [count],
+  );
+  const tmp = useMemo(() => new THREE.Object3D(), []);
+  useFrame(({ clock }, dt) => {
+    const m = ref.current;
+    if (!m || !shown) return;
+    const t = clock.elapsedTime;
+    seeds.forEach((p, i) => {
+      p.y -= p.s * dt;
+      if (p.y < -0.05) p.y = 8 + (i % 3);
+      tmp.position.set(p.x + Math.sin(t * 0.8 + p.ph) * 0.4, p.y, p.z + Math.cos(t * 0.6 + p.ph) * 0.3);
+      tmp.rotation.set(t * 1.3 + p.ph, t * 0.9 + p.ph, 0);
+      tmp.updateMatrix();
+      m.setMatrixAt(i, tmp.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, count]} visible={shown}>
+      <planeGeometry args={[0.07, 0.05]} />
+      <meshBasicMaterial color="#f7c6d4" side={THREE.DoubleSide} />
+    </instancedMesh>
+  );
+}
+
+/** Overhead wires between two poles, sagging a little. */
+function Wire({ a, b, y }: { a: number; b: number; y: number }) {
+  const z = ROOM_D + 2.35;
+  const pts = useMemo(
+    () => Array.from({ length: 9 }, (_, i) => new THREE.Vector3(a + ((b - a) * i) / 8, y - Math.sin((Math.PI * i) / 8) * 0.25, z)),
+    [a, b, y, z],
+  );
+  return <Line points={pts} color="#2a2238" lineWidth={1} />;
+}
+
 function Street() {
   const show = useShown("GF");
+  const poles = [-9, -3, 3.2, 9.4, 15.6];
+  const walk = ROOM_D + 1.0;
   return (
     <group visible={show}>
+      {/* sidewalk with paving lines, kerb, road */}
       <mesh position={[ROOM_W / 2, -0.06, ROOM_D + 1.25]} receiveShadow>
         <boxGeometry args={[40, 0.1, 2.3]} />
-        <meshStandardMaterial color="#c9c2b4" />
+        <meshStandardMaterial color="#cfc8ba" />
       </mesh>
+      {Array.from({ length: 40 }).map((_, i) => (
+        <Box key={`pv${i}`} p={[-16 + i, -0.005, ROOM_D + 1.25]} s={[0.02, 0.005, 2.3]} c="#b9b2a4" />
+      ))}
+      <Box p={[ROOM_W / 2, -0.02, ROOM_D + 2.42]} s={[40, 0.1, 0.1]} c="#9a958b" />
       <mesh position={[ROOM_W / 2, -0.09, ROOM_D + 3.6]} receiveShadow>
         <boxGeometry args={[40, 0.06, 2.4]} />
         <meshStandardMaterial color="#4a4d5c" />
@@ -674,6 +867,31 @@ function Street() {
       {Array.from({ length: 18 }).map((_, i) => (
         <Box key={i} p={[-14 + i * 2, -0.055, ROOM_D + 3.6]} s={[0.9, 0.01, 0.08]} c="#e8e2d2" />
       ))}
+      {/* zebra crossing in front of the entrance */}
+      {Array.from({ length: 7 }).map((_, i) => (
+        <Box key={`zb${i}`} p={[-0.6 + i * 0.34, -0.052, ROOM_D + 3.6]} s={[0.2, 0.01, 2.2]} c="#f4f1ea" />
+      ))}
+      {/* green guard rail along the kerb */}
+      {[-14, -6, 2.2, 10].map((x) => (
+        <group key={x}>
+          <Box p={[x + 2.5, 0.45, ROOM_D + 2.3]} s={[5, 0.05, 0.04]} c="#5f8f58" />
+          <Box p={[x + 2.5, 0.25, ROOM_D + 2.3]} s={[5, 0.05, 0.04]} c="#5f8f58" />
+          {[0, 1.25, 2.5, 3.75, 5].map((dx) => (
+            <Box key={dx} p={[x + dx, 0.24, ROOM_D + 2.3]} s={[0.05, 0.48, 0.05]} c="#5f8f58" />
+          ))}
+        </group>
+      ))}
+      {/* utility poles and wires */}
+      {poles.map((x) => (
+        <UtilityPole key={x} p={[x, 0, ROOM_D + 2.35]} />
+      ))}
+      {poles.slice(1).map((x, i) => (
+        <group key={x}>
+          <Wire a={poles[i]} b={x} y={3.15} />
+          <Wire a={poles[i]} b={x} y={2.85} />
+        </group>
+      ))}
+      {/* bus stop */}
       <Box p={[BUS_STOP.x, 0.6, BUS_STOP.z]} s={[0.06, 1.2, 0.06]} c="#5a6078" />
       <mesh position={[BUS_STOP.x, 1.25, BUS_STOP.z]} rotation={[PI / 2, 0, 0]} castShadow>
         <cylinderGeometry args={[0.18, 0.18, 0.04, 16]} />
@@ -681,16 +899,54 @@ function Street() {
       </mesh>
       <Box p={[BUS_STOP.x - 0.9, 0.2, BUS_STOP.z + 0.3]} s={[1.2, 0.06, 0.35]} c="#9a6a45" />
       <Box p={[BUS_STOP.x - 0.9, 0.1, BUS_STOP.z + 0.3]} s={[1.1, 0.2, 0.06]} c="#5b3a26" />
-      <Sakura p={[-1.0, 0, ROOM_D + 1.2]} s={1.4} />
-      <Sakura p={[ROOM_W + 1.1, 0, ROOM_D + 1.0]} s={1.3} />
-      <Box p={[3.0, 0.8, ROOM_D + 2.2]} s={[0.06, 1.6, 0.06]} c="#2a2238" />
-      <mesh position={[3.0, 1.62, ROOM_D + 2.2]}>
+      {/* street furniture */}
+      <PostBox p={[-0.6, 0, ROOM_D + 0.5]} />
+      <VendingMachine p={[ROOM_W + 0.55, 0, ROOM_D + 0.4]} />
+      <VendingMachine p={[ROOM_W + 1.1, 0, ROOM_D + 0.4]} color="#3f6fb8" />
+      <Bicycle p={[1.6, 0, ROOM_D + 0.45]} r={0.15} />
+      <Bicycle p={[2.2, 0, ROOM_D + 0.5]} r={-0.05} color="#7fae6a" />
+      <Bicycle p={[2.75, 0, ROOM_D + 0.45]} r={0.1} color="#fffaf0" />
+      {/* sakura along the street */}
+      {[-11, -7.5, -1.2, 5.2, ROOM_W + 1.4, 12.2, 16.5].map((x, i) => (
+        <Sakura key={x} p={[x, 0, ROOM_D + 1.95 + (i % 2) * 0.1]} s={1.25 + (i % 3) * 0.12} />
+      ))}
+      <Box p={[3.0, 0.8, ROOM_D + 2.0]} s={[0.06, 1.6, 0.06]} c="#2a2238" />
+      <mesh position={[3.0, 1.62, ROOM_D + 2.0]}>
         <sphereGeometry args={[0.1, 10, 8]} />
         <meshStandardMaterial color="#fff3d6" emissive="#ffd98a" emissiveIntensity={0.8} />
       </mesh>
+      {/* people passing by */}
+      <Person show={false} model="female-b" label="" start={[-8, walk]} plan={[
+        { to: [14, walk], then: "idle", wait: 1500 },
+        { to: [-8, walk], then: "idle", wait: 2500 },
+      ]} />
+      <Person show={false} model="male-e" label="" start={[12, walk + 0.6]} plan={[
+        { to: [-6, walk + 0.6], then: "idle", wait: 1200 },
+        { to: [ROOM_W + 0.8, walk + 0.2], then: "pick-up", wait: 2200, face: PI },
+        { to: [12, walk + 0.6], then: "idle", wait: 3000 },
+      ]} />
+      <Person show={false} model="female-d" label="" start={[4, walk + 0.3]} plan={[
+        { to: [-10, walk + 0.3], then: "idle", wait: 2000 },
+        { to: [16, walk + 0.3], then: "idle", wait: 2000 },
+      ]} />
       <Html position={[BUS_STOP.x, 1.55, BUS_STOP.z]} center zIndexRange={[5, 0]}>
         {show && <span className="floorchip3d quiet">Bus stop</span>}
       </Html>
+    </group>
+  );
+}
+
+/** Multifunction copier, the heart of every Japanese office floor. */
+function Copier({ x, z, r = 0 }: { x: number; z: number; r?: number }) {
+  return (
+    <group position={[x, FLOOR_Y, z]} rotation={[0, r, 0]}>
+      <Box p={[0, 0.3, 0]} s={[0.6, 0.6, 0.5]} c="#e9e6de" />
+      <Box p={[0, 0.66, -0.02]} s={[0.56, 0.12, 0.46]} c="#d6d2c8" />
+      <Box p={[0.16, 0.74, 0.12]} s={[0.2, 0.03, 0.14]} c="#3b4160" glow={0.4} />
+      <Box p={[-0.1, 0.62, 0.27]} s={[0.3, 0.02, 0.1]} c="#fffaf0" />
+      {[0.12, 0.27, 0.42].map((y) => (
+        <Box key={y} p={[0, y, 0.252]} s={[0.54, 0.12, 0.01]} c="#cfcbc0" />
+      ))}
     </group>
   );
 }
@@ -990,6 +1246,7 @@ function Building(props: Props) {
     <group position={OFFSET}>
       <Neighbourhood />
       <Street />
+      <Petals />
       <Lobby onSelectFloor={onSelectFloor} onSelectShelf={onSelectShelf} />
       <Analysis {...fp} />
       <Engineering {...fp} />

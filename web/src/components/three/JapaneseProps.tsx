@@ -328,3 +328,264 @@ export function PaperTray({ p, r = 0 }: { p: V3; r?: number }) {
     </Group>
   );
 }
+
+/* ---------- everyday Japanese office things ---------- */
+
+/** Grey steel filing cabinet, the standard in Japanese offices. */
+export function SteelCabinet({ p, r = 0, tall = false }: { p: V3; r?: number; tall?: boolean }) {
+  const h = tall ? 1.05 : 0.7;
+  const n = tall ? 4 : 3;
+  return (
+    <Group p={p} r={r}>
+      <Box p={[0, h / 2, 0]} s={[0.42, h, 0.38]} c="#b9bdc8" />
+      {Array.from({ length: n }).map((_, i) => (
+        <group key={i}>
+          <Box p={[0, 0.06 + (i + 0.5) * ((h - 0.08) / n), 0.192]} s={[0.38, (h - 0.08) / n - 0.025, 0.01]} c="#cdd1da" />
+          <Box p={[0, 0.06 + (i + 0.62) * ((h - 0.08) / n), 0.2]} s={[0.12, 0.02, 0.012]} c="#6f7585" />
+          <Box p={[0, 0.06 + (i + 0.4) * ((h - 0.08) / n), 0.199]} s={[0.1, 0.035, 0.005]} c="#fffaf0" />
+        </group>
+      ))}
+    </Group>
+  );
+}
+
+/** A row of staff lockers. */
+export function Lockers({ p, r = 0, n = 4 }: { p: V3; r?: number; n?: number }) {
+  return (
+    <Group p={p} r={r}>
+      {Array.from({ length: n }).map((_, i) => (
+        <group key={i} position={[i * 0.36, 0, 0]}>
+          <Box p={[0, 0.6, 0]} s={[0.34, 1.2, 0.4]} c="#9ea8b8" />
+          <Box p={[0, 0.6, 0.202]} s={[0.3, 1.14, 0.01]} c="#b2bbca" />
+          {[0.95, 1.0, 1.05].map((y) => (
+            <Box key={y} p={[0, y, 0.21]} s={[0.18, 0.012, 0.005]} c="#5d6475" />
+          ))}
+          <Box p={[0.1, 0.62, 0.21]} s={[0.025, 0.08, 0.01]} c="#4a5060" />
+        </group>
+      ))}
+    </Group>
+  );
+}
+
+/** Water server with a big blue bottle. */
+export function WaterServer({ p }: { p: V3 }) {
+  return (
+    <group position={p}>
+      <Box p={[0, 0.42, 0]} s={[0.3, 0.84, 0.3]} c="#f4f1ea" />
+      <Box p={[-0.06, 0.55, 0.152]} s={[0.04, 0.05, 0.02]} c="#3f6fb8" />
+      <Box p={[0.06, 0.55, 0.152]} s={[0.04, 0.05, 0.02]} c="#d8432f" />
+      <mesh position={[0, 1.0, 0]}>
+        <cylinderGeometry args={[0.12, 0.13, 0.32, 12]} />
+        <Mat color="#9fd0f0" opacity={0.75} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Round wall clock. Face along +z unless rotated. */
+export function WallClock({ p, r = 0 }: { p: V3; r?: number }) {
+  return (
+    <Group p={p} r={r}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.14, 0.14, 0.03, 20]} />
+        <Mat color="#2a2238" />
+      </mesh>
+      <mesh position={[0, 0, 0.017]}>
+        <circleGeometry args={[0.12, 20]} />
+        <meshBasicMaterial color="#fffaf0" />
+      </mesh>
+      <Box p={[0, 0.04, 0.02]} s={[0.012, 0.08, 0.004]} c="#2a2238" />
+      <Box p={[0.03, 0, 0.022]} s={[0.06, 0.01, 0.004]} c="#2a2238" />
+    </Group>
+  );
+}
+
+/** Wall calendar with a red date grid. */
+export function Calendar({ p, r = 0 }: { p: V3; r?: number }) {
+  return (
+    <Group p={p} r={r}>
+      <Box p={[0, 0, 0]} s={[0.3, 0.42, 0.01]} c="#fffaf0" />
+      <Box p={[0, 0.13, 0.006]} s={[0.26, 0.12, 0.004]} c="#7fae6a" />
+      {Array.from({ length: 12 }).map((_, i) => (
+        <Box key={i} p={[-0.09 + (i % 4) * 0.06, -0.03 - Math.floor(i / 4) * 0.05, 0.007]} s={[0.035, 0.03, 0.003]} c={i % 4 === 3 ? "#d8432f" : "#8a90a6"} />
+      ))}
+    </Group>
+  );
+}
+
+/** Cork board with sticky notes. */
+export function CorkBoard({ p, r = 0, w = 0.9 }: { p: V3; r?: number; w?: number }) {
+  const notes = ["#f7e27a", "#f2adc2", "#a8d4f0", "#b9e2a0", "#f7e27a", "#fffaf0", "#f2adc2"];
+  return (
+    <Group p={p} r={r}>
+      <Box p={[0, 0, 0]} s={[w, 0.55, 0.03]} c="#c79a63" />
+      {notes.map((c, i) => (
+        <Box key={i} p={[-w / 2 + 0.12 + ((i * 0.19) % (w - 0.2)), 0.14 - (i % 3) * 0.13, 0.02]} s={[0.12, 0.1, 0.005]} c={c} r={0} />
+      ))}
+    </Group>
+  );
+}
+
+/** Daruma doll, one eye painted in: a goal in progress. */
+export function Daruma({ p, s = 1 }: { p: V3; s?: number }) {
+  return (
+    <group position={p} scale={s}>
+      <mesh position={[0, 0.07, 0]} castShadow>
+        <sphereGeometry args={[0.07, 12, 10]} />
+        <Mat color="#d8432f" />
+      </mesh>
+      <mesh position={[0, 0.09, 0.05]}>
+        <sphereGeometry args={[0.035, 10, 8]} />
+        <Mat color="#fbe9d0" />
+      </mesh>
+      <Box p={[-0.012, 0.095, 0.083]} s={[0.012, 0.012, 0.004]} c="#2a2238" />
+    </group>
+  );
+}
+
+/** Bonsai on a small stand. */
+export function Bonsai({ p }: { p: V3 }) {
+  return (
+    <group position={p}>
+      <Box p={[0, 0.15, 0]} s={[0.3, 0.3, 0.3]} c="#5b3a26" />
+      <Box p={[0, 0.34, 0]} s={[0.26, 0.08, 0.16]} c="#3b4b6b" />
+      <mesh position={[0.02, 0.45, 0]} rotation={[0, 0, 0.5]}>
+        <cylinderGeometry args={[0.015, 0.03, 0.18, 6]} />
+        <Mat color="#5b3a26" />
+      </mesh>
+      {[[-0.05, 0.55, 0, 0.09], [0.08, 0.52, 0.02, 0.07], [0.0, 0.6, -0.03, 0.06]].map(([x, y, z, r], i) => (
+        <mesh key={i} position={[x, y, z]}>
+          <icosahedronGeometry args={[r, 0]} />
+          <Mat color={i % 2 ? "#4f7a4a" : "#5f8f58"} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** Kamidana, the small household shrine shelf high on an office wall. */
+export function Kamidana({ p, r = 0 }: { p: V3; r?: number }) {
+  return (
+    <Group p={p} r={r}>
+      <Box p={[0, 0, 0.1]} s={[0.6, 0.03, 0.2]} c="#e2cfa6" />
+      <Box p={[0, 0.1, 0.1]} s={[0.22, 0.17, 0.12]} c="#e9d9b5" />
+      <Box p={[0, 0.2, 0.1]} s={[0.28, 0.03, 0.16]} c="#7a5a3e" />
+      <Box p={[0, 0.06, 0.19]} s={[0.5, 0.012, 0.01]} c="#f6efdf" />
+      <Box p={[-0.2, 0.05, 0.1]} s={[0.05, 0.08, 0.05]} c="#4f7a4a" />
+      <Box p={[0.2, 0.05, 0.1]} s={[0.05, 0.08, 0.05]} c="#4f7a4a" />
+    </Group>
+  );
+}
+
+/** Papers, a binder and a mug for a desk top. Local frame of the desk. */
+export function DeskClutter({ seed = 0 }: { seed?: number }) {
+  const mug = ["#fffaf0", "#d8432f", "#3f6fb8", "#7fae6a"][seed % 4];
+  return (
+    <group>
+      <Box p={[0.12, 0.45, 0.14]} s={[0.16, 0.03, 0.12]} c="#fffaf0" r={0.2} />
+      <Box p={[0.12, 0.475, 0.14]} s={[0.15, 0.02, 0.11]} c="#f4efe2" r={0.35} />
+      {seed % 2 === 0 && <Box p={[0.3, 0.5, -0.17]} s={[0.04, 0.14, 0.12]} c={["#3f6fb8", "#2e7d5b", "#c9a46b"][seed % 3]} />}
+      <mesh position={[-0.32, 0.46, 0.12]}>
+        <cylinderGeometry args={[0.025, 0.022, 0.06, 8]} />
+        <Mat color={mug} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Ikebana in a low vase. */
+export function Ikebana({ p }: { p: V3 }) {
+  return (
+    <group position={p}>
+      <mesh position={[0, 0.03, 0]}>
+        <cylinderGeometry args={[0.09, 0.07, 0.06, 12]} />
+        <Mat color="#2a2238" />
+      </mesh>
+      <mesh position={[0.02, 0.18, 0]} rotation={[0, 0, -0.3]}>
+        <cylinderGeometry args={[0.006, 0.008, 0.28, 5]} />
+        <Mat color="#4f7a4a" />
+      </mesh>
+      {[[0.06, 0.3, 0, "#f2adc2"], [-0.05, 0.22, 0.03, "#fffaf0"], [0.0, 0.26, -0.04, "#f7c6d4"]].map(([x, y, z, c], i) => (
+        <mesh key={i} position={[x as number, y as number, z as number]}>
+          <icosahedronGeometry args={[0.035, 0]} />
+          <Mat color={c as string} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/* ---------- the street ---------- */
+
+/** Wooden utility pole with a cross-arm and a transformer can. */
+export function UtilityPole({ p, h = 3.4 }: { p: V3; h?: number }) {
+  return (
+    <group position={p}>
+      <mesh position={[0, h / 2, 0]} castShadow>
+        <cylinderGeometry args={[0.05, 0.07, h, 8]} />
+        <Mat color="#8f8a80" />
+      </mesh>
+      <Box p={[0, h - 0.25, 0]} s={[0.9, 0.05, 0.06]} c="#6f6a60" />
+      <Box p={[0, h - 0.55, 0]} s={[0.6, 0.04, 0.05]} c="#6f6a60" />
+      <mesh position={[0.14, h - 0.95, 0]}>
+        <cylinderGeometry args={[0.09, 0.09, 0.26, 10]} />
+        <Mat color="#9ba1ad" />
+      </mesh>
+      <Box p={[0, 1.4, 0.07]} s={[0.12, 0.5, 0.01]} c="#f3b54a" />
+    </group>
+  );
+}
+
+/** Red post box. */
+export function PostBox({ p }: { p: V3 }) {
+  return (
+    <group position={p}>
+      <Box p={[0, 0.3, 0]} s={[0.26, 0.6, 0.24]} c="#d8432f" />
+      <Box p={[0, 0.62, 0]} s={[0.3, 0.05, 0.28]} c="#b8362a" />
+      <Box p={[0, 0.48, 0.122]} s={[0.16, 0.03, 0.01]} c="#2a2238" />
+    </group>
+  );
+}
+
+/** A mamachari, the city bicycle with a front basket. */
+export function Bicycle({ p, r = 0, color = "#5a7fd6" }: { p: V3; r?: number; color?: string }) {
+  return (
+    <Group p={p} r={r}>
+      {[-0.22, 0.22].map((x) => (
+        <mesh key={x} position={[x, 0.16, 0]}>
+          <torusGeometry args={[0.15, 0.015, 6, 16]} />
+          <Mat color="#2a2238" />
+        </mesh>
+      ))}
+      <Box p={[0, 0.25, 0]} s={[0.44, 0.03, 0.03]} c={color} />
+      <Box p={[-0.08, 0.32, 0]} s={[0.03, 0.18, 0.03]} c={color} />
+      <Box p={[-0.08, 0.42, 0]} s={[0.12, 0.03, 0.06]} c="#2a2238" />
+      <Box p={[0.22, 0.4, 0]} s={[0.03, 0.2, 0.03]} c={color} />
+      <Box p={[0.3, 0.42, 0]} s={[0.14, 0.1, 0.16]} c="#c9c2b8" />
+    </Group>
+  );
+}
+
+/** Vertical shop sign (tate-kanban). Text is drawn by the caller. */
+export function TateKanban({ p, r = 0, color, h = 1.6 }: { p: V3; r?: number; color: string; h?: number }) {
+  return (
+    <Group p={p} r={r}>
+      <Box p={[0, 0, 0]} s={[0.36, h, 0.1]} c={color} glow={0.45} emissive={color} />
+      <Box p={[0, h / 2 + 0.03, 0]} s={[0.4, 0.05, 0.12]} c="#2a2238" />
+      <Box p={[0, -h / 2 - 0.03, 0]} s={[0.4, 0.05, 0.12]} c="#2a2238" />
+    </Group>
+  );
+}
+
+/** Outdoor air-conditioner unit. */
+export function ACUnit({ p, r = 0 }: { p: V3; r?: number }) {
+  return (
+    <Group p={p} r={r}>
+      <Box p={[0, 0.17, 0]} s={[0.5, 0.34, 0.22]} c="#e8e6df" />
+      <mesh position={[-0.07, 0.17, 0.112]}>
+        <circleGeometry args={[0.11, 16]} />
+        <meshBasicMaterial color="#8a90a6" />
+      </mesh>
+    </Group>
+  );
+}

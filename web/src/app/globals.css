@@ -497,3 +497,5 @@ button {
 @keyframes hanko { 0% { opacity: 0; transform: rotate(-12deg) scale(2.2); } 60% { opacity: 1; transform: rotate(-12deg) scale(0.92); } 100% { transform: rotate(-12deg) scale(1); } }
 .roofsign3d { color: #f6efdf; font-size: 28px; letter-spacing: 0.12em; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .bubble3d, .emote3d, .inbox3d, .hanko3d { animation: none; } }
+.kanban3d { writing-mode: vertical-rl; color: #fffaf0; font-size: 22px; font-weight: 700; letter-spacing: 0.1em; text-shadow: 0 1px 0 #2a2238; pointer-events: none; }
+.konbini3d { color: #2a2238; background: #fffaf0; padding: 0 10px; font-size: 16px; font-weight: 700; border-radius: 3px; pointer-events: none; }
