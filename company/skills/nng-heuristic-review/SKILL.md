@@ -20,7 +20,7 @@ Check the screen against the ten heuristics:
 
 Report each finding:
 
-| # | Screen / element | Heuristic | Problem | Severity (0–4) | Suggested fix |
+| # | Screen / element | Heuristic | Problem | Severity (0 to 4) | Suggested fix |
 |---|---|---|---|---|---|
 
 Severity: 0 not a problem, 1 cosmetic, 2 minor, 3 major, 4 blocks the task.

@@ -78,7 +78,7 @@ Fourteen agents, two staffing modes:
 | 3F | Engineering | DevOps Engineer | On-demand | CI/CD, infrastructure, deployments |
 | 2F | Analysis & Design | System Analyst | Core | Requirements, use cases, BPMN |
 | 2F | Analysis & Design | UI/UX Designer | On-demand | Wireframes, flows, heuristic reviews |
-| 1F | Lobby | — | — | Reception and the skill library |
+| 1F | Lobby | | | Reception and the skill library |
 
 Reporting lines:
 

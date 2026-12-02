@@ -13,12 +13,29 @@ merged pull request.
 ```text
 kohai/
 ├── company/   Mirai K.K. as an Agent Companies package (agents, teams, skills)
-└── web/       the Kohai site (coming next)
+└── web/       the Kohai site (Next.js)
 ```
 
 `company/` is the single source of truth. The site reads its agents and skills
 from there, and the same folder can be imported into a Paperclip instance.
 Start with the [company handbook](company/README.md).
+
+## Run it locally
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+`npm run dev` and `npm run build` first turn `company/` into
+`web/src/data/company.json`, so edits to an agent or a skill show up in the
+office on the next build.
+
+## Deploy on Vercel
+
+Import the repository and set **Root Directory** to `web`. Vercel detects
+Next.js; no environment variables are needed.
 
 ## Status
 

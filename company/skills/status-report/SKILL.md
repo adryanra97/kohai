@@ -9,7 +9,7 @@ The board reads this in under a minute. Lead with what needs them.
 
 ```markdown
 # <Project> · status <date>
-**Overall:** On track | At risk | Off track — one sentence why.
+**Overall:** On track, At risk, or Off track, plus one sentence on why.
 
 ## Needs the board
 - Decisions or approvals waiting, with the approval link.

@@ -17,8 +17,8 @@ Write one ADR per decision in `docs/adr/ADR-NNN-<slug>.md`:
 The forces at play: requirements, constraints, team skills, cost.
 
 ## Options considered
-1. Option — pros, cons
-2. Option — pros, cons
+1. Option: pros and cons
+2. Option: pros and cons
 
 ## Decision
 What we chose and the main reason.

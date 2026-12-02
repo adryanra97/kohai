@@ -10,6 +10,6 @@ description: Keep a project risk log with likelihood, impact, owner, and respons
 
 - Write the risk as a cause and effect: "If X, then Y."
 - Every risk has one owner role, not "team".
-- Response is one of: avoid, reduce, transfer, accept — plus the concrete step.
+- Response is one of: avoid, reduce, transfer, or accept, followed by the concrete step.
 - High-likelihood, high-impact risks go into the next status report.
 - Close risks that can no longer happen; don't delete them.

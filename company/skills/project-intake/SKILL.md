@@ -17,7 +17,7 @@ description: Turn a client request or board goal into a project plan with scope,
 **Constraints:** dates, budget, technology the client requires.
 **Risks:** top three, each with an owner.
 **Open questions:** for the client or the board.
-**Teams needed:** analysis, design, engineering, data & AI, quality — with reasons.
+**Teams needed:** which of analysis, design, engineering, data & AI, and quality, and why.
 ```
 
 3. Run `staffing-estimation` for the teams needed.

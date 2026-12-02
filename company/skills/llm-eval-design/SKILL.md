@@ -5,7 +5,7 @@ description: Build an eval set and scoring for a language-model feature before t
 
 # LLM eval design
 
-1. Collect 20–50 realistic inputs, including hard and adversarial cases.
+1. Collect 20 to 50 realistic inputs, including hard and adversarial cases.
 2. For each, write what a good output must contain or must not contain.
 3. Choose scoring per case: exact match, rule checks, or a rubric graded by a
    model, with a sample checked by hand.
