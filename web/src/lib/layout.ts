@@ -1,13 +1,23 @@
 import type { FloorId } from "./company";
 
-/** Geometry of the building, in SVG user units. */
-export const VIEW_X = -70;
-export const VIEW_W = 900;
+/**
+ * Geometry of the building in SVG user units, drawn in an oblique
+ * ("2.5D") projection: x runs left to right, z runs from the front edge of a
+ * floor (0) to its back wall (DEPTH), and depth is drawn up and to the right.
+ */
+export const VIEW_X = -80;
+export const VIEW_W = 940;
 export const BUILDING_X = 70;
-export const BUILDING_W = 760;
-export const ROOF_H = 96;
-export const FLOOR_H = 104;
-export const STREET_H = 84;
+export const BUILDING_W = 740;
+export const ROOF_H = 128;
+export const FLOOR_H = 118;
+export const STREET_H = 96;
+
+export const DEPTH = 44;
+export const KX = 0.72;
+export const KY = 0.5;
+export const BACK_DX = DEPTH * KX;
+export const BACK_DY = DEPTH * KY;
 
 export const FLOORS: FloorId[] = ["RF", "6F", "5F", "4F", "3F", "2F", "1F", "GF"];
 export const INDOOR: FloorId[] = ["6F", "5F", "4F", "3F", "2F", "1F"];
@@ -23,14 +33,6 @@ export const FLOOR_NAMES: Record<FloorId, string> = {
   GF: "Street",
 };
 
-export const FLOOR_TEAM: Partial<Record<FloorId, string>> = {
-  "6F": "executive",
-  "5F": "quality",
-  "4F": "data-ai",
-  "3F": "engineering",
-  "2F": "analysis-design",
-};
-
 export function floorTop(f: FloorId): number {
   if (f === "RF") return 0;
   if (f === "GF") return ROOF_H + INDOOR.length * FLOOR_H;
@@ -43,70 +45,89 @@ export function floorHeight(f: FloorId): number {
   return FLOOR_H;
 }
 
-/** The line characters stand on. */
+/** Screen y of the front edge of a floor (z = 0). */
 export function groundY(f: FloorId): number {
-  return floorTop(f) + floorHeight(f) - (f === "GF" ? 22 : 10);
+  if (f === "GF") return floorTop("GF") + 58;
+  return floorTop(f) + floorHeight(f) - 10;
+}
+
+/** Project a point on a floor to screen coordinates. h lifts it off the floor. */
+export function project(f: FloorId, x: number, z: number, h = 0): [number, number] {
+  return [x + z * KX, groundY(f) - z * KY - h];
 }
 
 export const VIEW_H = floorTop("GF") + STREET_H;
 
-/** Elevator shaft centre and the street door. */
-export const SHAFT_X = BUILDING_X + BUILDING_W - 46;
-export const DOOR_X = BUILDING_X + 54;
+/** Elevator shaft and street door, as floor positions. */
+export const SHAFT_X = BUILDING_X + BUILDING_W - 44;
+export const SHAFT_Z = 30;
+export const DOOR_X = BUILDING_X + 46;
+export const DOOR_Z = 6;
 
-export const DESKS: Record<string, { floor: FloorId; x: number }> = {
-  ceo: { floor: "6F", x: 190 },
-  "delivery-manager": { floor: "6F", x: 350 },
-  "qa-engineer": { floor: "5F", x: 200 },
-  "security-engineer": { floor: "5F", x: 420 },
-  "data-engineer": { floor: "4F", x: 170 },
-  "data-analyst": { floor: "4F", x: 320 },
-  "data-scientist": { floor: "4F", x: 470 },
-  "ai-engineer": { floor: "4F", x: 620 },
-  "tech-lead": { floor: "3F", x: 190 },
-  "frontend-engineer": { floor: "3F", x: 350 },
-  "backend-engineer": { floor: "3F", x: 490 },
-  "devops-engineer": { floor: "3F", x: 630 },
-  "system-analyst": { floor: "2F", x: 220 },
-  "ux-designer": { floor: "2F", x: 470 },
+export type Place = { floor: FloorId; x: number; z: number };
+
+export const DESK_Z = 22;
+
+export const DESKS: Record<string, Place> = {
+  ceo: { floor: "6F", x: 170, z: DESK_Z },
+  "delivery-manager": { floor: "6F", x: 330, z: DESK_Z },
+  "qa-engineer": { floor: "5F", x: 190, z: DESK_Z },
+  "security-engineer": { floor: "5F", x: 400, z: DESK_Z },
+  "data-engineer": { floor: "4F", x: 150, z: DESK_Z },
+  "data-analyst": { floor: "4F", x: 290, z: DESK_Z },
+  "data-scientist": { floor: "4F", x: 430, z: DESK_Z },
+  "ai-engineer": { floor: "4F", x: 570, z: DESK_Z },
+  "tech-lead": { floor: "3F", x: 170, z: DESK_Z },
+  "frontend-engineer": { floor: "3F", x: 320, z: DESK_Z },
+  "backend-engineer": { floor: "3F", x: 460, z: DESK_Z },
+  "devops-engineer": { floor: "3F", x: 600, z: DESK_Z },
+  "system-analyst": { floor: "2F", x: 200, z: DESK_Z },
+  "ux-designer": { floor: "2F", x: 440, z: DESK_Z },
 };
 
 export const SPOTS = {
-  approval: { floor: "6F" as FloorId, x: 600 },
-  approvalQueue: { floor: "6F" as FloorId, x: 545 },
-  lobby: { floor: "1F" as FloorId, x: 210 },
-  library: { floor: "1F" as FloorId, x: 420 },
-  busStop: { floor: "GF" as FloorId, x: 610 },
-  offstage: { floor: "GF" as FloorId, x: VIEW_W + 40 },
-  rooftop: { floor: "RF" as FloorId, x: 300 },
+  approval: { floor: "6F" as FloorId, x: 590, z: 14 },
+  approvalQueue: { floor: "6F" as FloorId, x: 540, z: 10 },
+  busStop: { floor: "GF" as FloorId, x: 600, z: 8 },
+  offstage: { floor: "GF" as FloorId, x: VIEW_W + 60, z: 8 },
 };
 
-export type Place = { floor: FloorId; x: number };
+/** Walkable x range on each floor, for idle wandering. */
+export const ROAM: Partial<Record<FloorId, [number, number]>> = {
+  RF: [210, 640],
+  "6F": [110, 480],
+  "5F": [110, 650],
+  "4F": [110, 650],
+  "3F": [110, 650],
+  "2F": [110, 650],
+  "1F": [150, 650],
+};
 
-/** Waypoints a character walks through to get from one place to another. */
+const pt = (f: FloorId, x: number, z: number) => {
+  const [sx, sy] = project(f, x, z);
+  return { x: sx, y: sy };
+};
+
+/** Waypoints, in screen space, for walking from one place to another. */
 export function route(from: Place, to: Place): { x: number; y: number }[] {
-  const pts: { x: number; y: number }[] = [{ x: from.x, y: groundY(from.floor) }];
+  const pts = [pt(from.floor, from.x, from.z)];
   if (from.floor === to.floor) {
-    pts.push({ x: to.x, y: groundY(to.floor) });
+    pts.push(pt(to.floor, to.x, to.z));
     return pts;
   }
   let cur = from;
-  // Leave the street through the front door.
   if (cur.floor === "GF") {
-    pts.push({ x: DOOR_X, y: groundY("GF") }, { x: DOOR_X, y: groundY("1F") });
-    cur = { floor: "1F", x: DOOR_X };
+    pts.push(pt("GF", DOOR_X, DOOR_Z), pt("1F", DOOR_X, DOOR_Z));
+    cur = { floor: "1F", x: DOOR_X, z: DOOR_Z };
   }
-  const exitToStreet = to.floor === "GF";
-  const target = exitToStreet ? { floor: "1F" as FloorId, x: DOOR_X } : to;
+  const leaving = to.floor === "GF";
+  const target: Place = leaving ? { floor: "1F", x: DOOR_X, z: DOOR_Z } : to;
   if (cur.floor !== target.floor) {
-    pts.push(
-      { x: SHAFT_X, y: groundY(cur.floor) },
-      { x: SHAFT_X, y: groundY(target.floor) },
-    );
+    pts.push(pt(cur.floor, SHAFT_X, SHAFT_Z), pt(target.floor, SHAFT_X, SHAFT_Z));
   }
-  pts.push({ x: target.x, y: groundY(target.floor) });
-  if (exitToStreet) {
-    pts.push({ x: DOOR_X, y: groundY("GF") }, { x: to.x, y: groundY("GF") });
-  }
+  pts.push(pt(target.floor, target.x, target.z));
+  if (leaving) pts.push(pt("GF", DOOR_X, DOOR_Z), pt("GF", to.x, to.z));
   return pts;
 }
+
+export const samePlace = (a: Place, b: Place) => a.floor === b.floor && a.x === b.x && a.z === b.z;

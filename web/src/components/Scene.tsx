@@ -2,21 +2,27 @@
 
 import { company, SHELVES, type FloorId } from "@/lib/company";
 import {
+  BACK_DX,
+  BACK_DY,
   BUILDING_W,
   BUILDING_X,
+  DEPTH,
   DESKS,
   DOOR_X,
-  FLOOR_H,
   FLOOR_NAMES,
   INDOOR,
   ROOF_H,
   SHAFT_X,
+  SHAFT_Z,
   SPOTS,
   VIEW_H,
   VIEW_W,
   VIEW_X,
   floorTop,
   groundY,
+  project,
+  samePlace,
+  type Place,
 } from "@/lib/layout";
 import type { World } from "@/lib/world";
 import { AgentSprite } from "./AgentSprite";
@@ -49,69 +55,142 @@ function skyAt(clock: string): [string, string] {
   return [last[1], last[2]];
 }
 
-/* ---------- Furniture ---------- */
-function Desk({ x, floor, lit }: { x: number; floor: FloorId; lit: boolean }) {
-  const g = groundY(floor);
+/* ---------- 2.5D helpers ---------- */
+type Pt = [number, number];
+const pts = (p: Pt[]) => p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+
+/** A box standing on floor f: x/z is its front-left corner, w along x, d into the room, h up. */
+function Box({
+  f,
+  x,
+  z,
+  w,
+  d,
+  h,
+  lift = 0,
+  top,
+  front,
+  side,
+  opacity,
+}: {
+  f: FloorId;
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  h: number;
+  lift?: number;
+  top: string;
+  front: string;
+  side: string;
+  opacity?: number;
+}) {
+  const P = (px: number, pz: number, ph: number) => project(f, px, pz, ph + lift);
+  return (
+    <g opacity={opacity} aria-hidden="true">
+      <polygon points={pts([P(x + w, z, 0), P(x + w, z + d, 0), P(x + w, z + d, h), P(x + w, z, h)])} fill={side} />
+      <polygon points={pts([P(x, z, h), P(x + w, z, h), P(x + w, z + d, h), P(x, z + d, h)])} fill={top} />
+      <polygon points={pts([P(x, z, 0), P(x + w, z, 0), P(x + w, z, h), P(x, z, h)])} fill={front} />
+    </g>
+  );
+}
+
+const WOOD = { top: "#b39072", front: "#8a6f55", side: "#6b5643" };
+const STEEL = { top: "#5a6185", front: "#454c6c", side: "#363c58" };
+const SHELF = { top: "#4a4060", front: "#3a3248", side: "#2c2638" };
+
+function Desk({ place, lit }: { place: Place; lit: boolean }) {
+  const { floor: f, x } = place;
+  const z = place.z - 6;
+  const [mx, my] = project(f, x + 30, z + 10, 34);
   return (
     <g aria-hidden="true">
-      {/* chair */}
-      <rect x={x - 12} y={g - 30} width={4} height={22} rx={2} fill="#3a4160" />
-      <rect x={x - 10} y={g - 15} width={14} height={4} rx={2} fill="#3a4160" />
-      <rect x={x - 4} y={g - 11} width={2.5} height={11} fill="#2c3249" />
+      {/* chair: seat and back */}
+      <Box f={f} x={x - 12} z={z + 2} w={12} d={10} h={10} top="#4b5378" front="#3a4160" side="#2c3249" />
+      <Box f={f} x={x - 14} z={z + 2} w={3} d={10} h={24} top="#4b5378" front="#3a4160" side="#2c3249" />
       {/* desk */}
-      <rect x={x + 8} y={g - 26} width={52} height={4} rx={1.5} fill="#8a6f55" />
-      <rect x={x + 12} y={g - 22} width={3} height={22} fill="#6b5643" />
-      <rect x={x + 53} y={g - 22} width={3} height={22} fill="#6b5643" />
-      {/* monitor faces the chair */}
-      <rect x={x + 28} y={g - 30} width={8} height={4} fill="#41486a" />
-      <rect x={x + 22} y={g - 48} width={20} height={18} rx={2} fill="#41486a" />
-      <rect x={x + 24} y={g - 46} width={16} height={14} rx={1} fill={lit ? "var(--andon)" : "#272d45"} />
-      {lit && <circle cx={x + 32} cy={g - 39} r={22} fill="var(--andon)" opacity={0.12} />}
+      <Box f={f} x={x + 8} z={z} w={50} d={16} h={20} {...WOOD} />
+      {/* monitor */}
+      <Box f={f} x={x + 26} z={z + 9} w={4} d={3} h={6} lift={20} {...STEEL} />
+      <Box f={f} x={x + 18} z={z + 9} w={22} d={2} h={16} lift={26} {...STEEL} />
+      <polygon
+        points={pts([
+          project(f, x + 20, z + 9, 28),
+          project(f, x + 38, z + 9, 28),
+          project(f, x + 38, z + 9, 40),
+          project(f, x + 20, z + 9, 40),
+        ])}
+        fill={lit ? "var(--andon)" : "#272d45"}
+      />
+      {lit && <circle cx={mx} cy={my} r={26} fill="var(--andon)" opacity={0.13} />}
       {/* mug */}
-      <rect x={x + 47} y={g - 32} width={6} height={6} rx={1.5} fill="#ece6d8" opacity={0.8} />
+      <Box f={f} x={x + 46} z={z + 4} w={5} d={4} h={6} lift={20} top="#fff" front="#ece6d8" side="#c9c2b8" />
     </g>
   );
 }
 
-function Plant({ x, floor, s = 1 }: { x: number; floor: FloorId; s?: number }) {
-  const g = groundY(floor);
+function Plant({ f, x, z, s = 1 }: { f: FloorId; x: number; z: number; s?: number }) {
+  const [px, py] = project(f, x, z);
   return (
-    <g aria-hidden="true" transform={`translate(${x},${g}) scale(${s})`}>
-      <path d="M-7,0 L-9,-14 L9,-14 L7,0 Z" fill="#a86a4a" />
-      <path d="M0,-14 C-14,-24 -12,-36 -2,-38 C-4,-28 0,-22 0,-14 Z" fill="#5f9a6b" />
-      <path d="M0,-14 C12,-26 14,-34 4,-40 C6,-30 2,-22 0,-14 Z" fill="#76b07e" />
-      <path d="M0,-14 C-2,-30 2,-40 0,-46 C6,-36 4,-24 0,-14 Z" fill="#4e8a5c" />
+    <g aria-hidden="true" transform={`translate(${px},${py}) scale(${s})`}>
+      <path d="M-8,0 L-10,-15 L10,-15 L8,0 Z" fill="#a86a4a" />
+      <path d="M10,-15 L13,-17 L11,-2 L8,0 Z" fill="#8a5538" />
+      <ellipse cx={1.5} cy={-16} rx={11} ry={2.5} fill="#7a4a30" />
+      <path d="M0,-15 C-14,-25 -12,-37 -2,-39 C-4,-29 0,-23 0,-15 Z" fill="#5f9a6b" />
+      <path d="M0,-15 C12,-27 14,-35 4,-41 C6,-31 2,-23 0,-15 Z" fill="#76b07e" />
+      <path d="M0,-15 C-2,-31 2,-41 0,-47 C6,-37 4,-25 0,-15 Z" fill="#4e8a5c" />
     </g>
   );
 }
 
-function Wall({ floor, active }: { floor: FloorId; active: boolean }) {
-  const y = floorTop(floor);
+/** The empty room of one floor: back wall, left wall, floor, slab edge. */
+function Room({ f, active }: { f: FloorId; active: boolean }) {
+  const top = floorTop(f);
+  const g = groundY(f);
+  const L = BUILDING_X;
+  const R = BUILDING_X + BUILDING_W;
+  const wall = active ? "#2d3354" : "#252b47";
   return (
     <g aria-hidden="true">
-      <rect x={BUILDING_X} y={y} width={BUILDING_W} height={FLOOR_H} fill={active ? "#2b3150" : "#222842"} />
-      {active && <rect x={BUILDING_X} y={y} width={BUILDING_W} height={FLOOR_H} fill="var(--andon)" opacity={0.05} />}
-      {/* ceiling lights */}
-      {[180, 330, 480, 630].map((lx) => (
+      {/* back wall */}
+      <polygon points={pts([[L + BACK_DX, top - BACK_DY - 10], [R + BACK_DX, top - BACK_DY - 10], [R + BACK_DX, g - BACK_DY], [L + BACK_DX, g - BACK_DY]])} fill={wall} />
+      {/* skirting */}
+      <polygon points={pts([[L + BACK_DX, g - BACK_DY - 5], [R + BACK_DX, g - BACK_DY - 5], [R + BACK_DX, g - BACK_DY], [L + BACK_DX, g - BACK_DY]])} fill="#1d2238" />
+      {/* left wall */}
+      <polygon points={pts([[L, top - 10], [L + BACK_DX, top - BACK_DY - 10], [L + BACK_DX, g - BACK_DY], [L, g]])} fill="#1f2440" />
+      {/* floor */}
+      <polygon points={pts([[L, g], [R, g], [R + BACK_DX, g - BACK_DY], [L + BACK_DX, g - BACK_DY]])} fill={active ? "#3b4264" : "#343a5a"} />
+      {Array.from({ length: 12 }).map((_, i) => {
+        const x = L + 60 + i * 60;
+        return <path key={i} d={`M${x},${g} L${x + BACK_DX},${g - BACK_DY}`} stroke="#2c3250" strokeWidth={1} />;
+      })}
+      {active && <polygon points={pts([[L, g], [R, g], [R + BACK_DX, top - BACK_DY + 10], [L + BACK_DX, top - BACK_DY + 10]])} fill="var(--andon)" opacity={0.045} />}
+      {/* ceiling lights on the back of the ceiling */}
+      {[180, 340, 500, 640].map((lx) => (
         <g key={lx}>
-          <rect x={lx - 16} y={y + 4} width={32} height={3} rx={1.5} fill={active ? "#f6d79a" : "#454c6c"} />
-          {active && <path d={`M${lx - 16},${y + 7} L${lx - 40},${y + 60} L${lx + 40},${y + 60} L${lx + 16},${y + 7} Z`} fill="#f6d79a" opacity={0.05} />}
+          <rect x={lx + BACK_DX / 2 - 18} y={top + 12 - BACK_DY / 2} width={36} height={3} rx={1.5} fill={active ? "#f6d79a" : "#4a5172"} />
+          {active && <path d={`M${lx - 2},${top + 15 - BACK_DY / 2} L${lx - 34},${g - 6} L${lx + 70},${g - 6} L${lx + 38},${top + 15 - BACK_DY / 2} Z`} fill="#f6d79a" opacity={0.045} />}
         </g>
       ))}
-      {/* floor slab */}
-      <rect x={BUILDING_X} y={y + FLOOR_H - 8} width={BUILDING_W} height={8} fill="#3a4160" />
-      <rect x={BUILDING_X} y={y + FLOOR_H - 8} width={BUILDING_W} height={1.5} fill="#4b5378" />
+      {/* slab front edge */}
+      <rect x={L} y={g} width={BUILDING_W} height={10} fill="#454c6c" />
+      <rect x={L} y={g} width={BUILDING_W} height={2} fill="#5a6185" />
     </g>
   );
 }
 
-function FloorTag({ floor }: { floor: FloorId }) {
-  const y = floorTop(floor) + 26;
-  const words = FLOOR_NAMES[floor].split(" & ");
+/** Things hung on the back wall of a floor use coordinates relative to its top-left. */
+function OnBackWall({ f, children }: { f: FloorId; children: React.ReactNode }) {
+  return <g transform={`translate(${BUILDING_X + BACK_DX},${floorTop(f) - BACK_DY + 10})`}>{children}</g>;
+}
+
+function FloorTag({ f }: { f: FloorId }) {
+  const y = floorTop(f) + 34;
+  const words = FLOOR_NAMES[f].split(" & ");
   return (
     <g aria-hidden="true">
       <text x={BUILDING_X - 14} y={y} textAnchor="end" fontSize={22} fontWeight={700} fill="var(--washi)">
-        {floor}
+        {f}
       </text>
       {words.map((w, i) => (
         <text key={w} x={BUILDING_X - 14} y={y + 20 + i * 15} textAnchor="end" fontSize={13} fill="var(--fog)">
@@ -122,48 +201,49 @@ function FloorTag({ floor }: { floor: FloorId }) {
   );
 }
 
-/* ---------- Floor-specific decoration ---------- */
+/* ---------- Floors ---------- */
 function Executive({ approvedCount, stamp }: { approvedCount: number; stamp?: string }) {
-  const top = floorTop("6F");
-  const g = groundY("6F");
+  const f: FloorId = "6F";
+  const g = groundY(f);
+  const top = floorTop(f);
+  const [sx, sy] = project(f, 640, 26, 70);
   return (
     <g aria-hidden="true">
-      {/* bookshelf behind CEO */}
-      <rect x={110} y={top + 30} width={40} height={58} rx={2} fill="#3a3248" />
-      {[0, 1, 2].map((r) => (
-        <g key={r}>
-          <rect x={112} y={top + 48 + r * 18} width={36} height={2} fill="#5a4c66" />
-          {[0, 1, 2, 3, 4].map((b) => (
-            <rect key={b} x={114 + b * 7} y={top + 36 + r * 18} width={5} height={12} fill={["#c9a46b", "#6f8fe0", "#e0906f", "#5fb3a8", "#9b7fd0"][(b + r) % 5]} />
-          ))}
-        </g>
-      ))}
-      <Plant x={450} floor="6F" s={0.9} />
-      {/* approval room */}
-      <rect x={520} y={top + 10} width={210} height={FLOOR_H - 18} fill="#2a2440" />
-      <rect x={520} y={top + 10} width={3} height={FLOOR_H - 18} fill="#4b5378" />
-      <text x={536} y={top + 30} fontSize={11} fill="var(--washi)">承認室</text>
-      <text x={576} y={top + 30} fontSize={10} fill="var(--fog)">Approval room</text>
-      {/* board of approved seals */}
-      {Array.from({ length: approvedCount }).map((_, i) => (
-        <g key={i} transform={`translate(${690 - i * 18},${top + 26}) rotate(-8)`}>
-          <circle r={7} fill="none" stroke="var(--shu)" strokeWidth={1.5} />
-          <text y={3} textAnchor="middle" fontSize={7} fill="var(--shu)">承</text>
-        </g>
-      ))}
-      {/* table and stamp pad */}
-      <rect x={620} y={g - 24} width={70} height={4} rx={1.5} fill="#8a6f55" />
-      <rect x={626} y={g - 20} width={3} height={20} fill="#6b5643" />
-      <rect x={681} y={g - 20} width={3} height={20} fill="#6b5643" />
-      <rect x={640} y={g - 30} width={16} height={6} rx={1} fill="var(--shu)" opacity={0.8} />
-      <rect x={662} y={g - 34} width={6} height={10} rx={2} fill="#c9a46b" />
+      <OnBackWall f={f}>
+        {/* framed company motto */}
+        <rect x={40} y={22} width={46} height={30} rx={2} fill="#ece6d8" />
+        <text x={63} y={42} textAnchor="middle" fontSize={13} fill="#3a3248">和</text>
+        <text x={500} y={22} fontSize={12} fill="var(--washi)">承認室</text>
+        <text x={540} y={22} fontSize={11} fill="var(--fog)">Approval room</text>
+        {Array.from({ length: approvedCount }).map((_, i) => (
+          <g key={i} transform={`translate(${520 + i * 22},42) rotate(-8)`}>
+            <circle r={8} fill="#ece6d8" opacity={0.15} />
+            <circle r={8} fill="none" stroke="var(--shu)" strokeWidth={1.6} />
+            <text y={3} textAnchor="middle" fontSize={8} fill="var(--shu)">承</text>
+          </g>
+        ))}
+      </OnBackWall>
+      <Box f={f} x={100} z={30} w={40} d={10} h={64} {...SHELF} />
+      {[0, 1, 2].map((r) =>
+        [0, 1, 2, 3].map((b) => (
+          <Box key={`${r}${b}`} f={f} x={104 + b * 9} z={30} w={6} d={1} h={14} lift={6 + r * 20} top="#fff2" front={["#c9a46b", "#6f8fe0", "#e0906f", "#5fb3a8"][(b + r) % 4]} side="#0003" />
+        )),
+      )}
+      <Plant f={f} x={440} z={12} s={0.95} />
+      {/* approval room: tinted floor and a glass partition */}
+      <polygon points={pts([project(f, 500, 0), project(f, BUILDING_X + BUILDING_W - 70, 0), project(f, BUILDING_X + BUILDING_W - 70, DEPTH), project(f, 500, DEPTH)])} fill="#3a2f4d" opacity={0.7} />
+      <polygon points={pts([project(f, 500, 0), project(f, 500, DEPTH), [500 + DEPTH * 0.72, top + 10 - BACK_DY], [500, top + 10]])} fill="#9cc3e0" opacity={0.12} />
+      <path d={`M500,${g} L500,${top + 10}`} stroke="#6f7591" strokeWidth={2} />
+      <Box f={f} x={600} z={20} w={80} d={14} h={20} {...WOOD} />
+      <Box f={f} x={616} z={26} w={16} d={6} h={3} lift={20} top="#f06a55" front="var(--shu)" side="#a83322" />
+      <Box f={f} x={644} z={26} w={6} d={5} h={10} lift={20} top="#e4c38a" front="#c9a46b" side="#9c7f50" />
       {stamp && (
-        <g key={stamp} transform={`translate(660,${top + 56})`}>
+        <g key={stamp} transform={`translate(${sx},${sy})`}>
           <g className="stamp">
-            <circle r={24} fill="var(--yoru-deep)" opacity={0.4} />
-            <circle r={22} fill="none" stroke="var(--shu)" strokeWidth={3} />
-            <text y={-2} textAnchor="middle" fontSize={15} fontWeight={700} fill="var(--shu)">承認</text>
-            <text y={13} textAnchor="middle" fontSize={7} fill="var(--shu)">BOARD</text>
+            <circle r={26} fill="var(--yoru-deep)" opacity={0.5} />
+            <circle r={24} fill="none" stroke="var(--shu)" strokeWidth={3} />
+            <text y={-2} textAnchor="middle" fontSize={16} fontWeight={700} fill="var(--shu)">承認</text>
+            <text y={14} textAnchor="middle" fontSize={7} fill="var(--shu)">BOARD</text>
           </g>
         </g>
       )}
@@ -172,33 +252,36 @@ function Executive({ approvedCount, stamp }: { approvedCount: number; stamp?: st
 }
 
 function Quality() {
-  const top = floorTop("5F");
+  const f: FloorId = "5F";
   return (
     <g aria-hidden="true">
-      {/* bug board */}
-      <rect x={540} y={top + 26} width={120} height={50} rx={3} fill="#e9e3d3" opacity={0.9} />
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <rect key={i} x={548 + (i % 3) * 38} y={top + 32 + Math.floor(i / 3) * 22} width={30} height={16} rx={1} fill={i === 1 ? "var(--beni)" : i === 4 ? "var(--matcha)" : "#f3d27a"} />
-      ))}
-      <Plant x={700} floor="5F" s={0.8} />
+      <OnBackWall f={f}>
+        <rect x={470} y={20} width={128} height={52} rx={3} fill="#e9e3d3" />
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <rect key={i} x={478 + (i % 3) * 40} y={26 + Math.floor(i / 3) * 22} width={32} height={16} rx={1} fill={i === 1 ? "var(--beni)" : i === 4 ? "var(--matcha)" : "#f3d27a"} />
+        ))}
+      </OnBackWall>
+      <Box f={f} x={560} z={18} w={70} d={14} h={22} {...STEEL} />
+      <Box f={f} x={572} z={24} w={10} d={8} h={14} lift={22} top="#c8e6f0" front="#9cc3e0" side="#7aa3c0" opacity={0.85} />
+      <Box f={f} x={596} z={24} w={18} d={8} h={10} lift={22} top="#5a6185" front="#41486a" side="#363c58" />
+      <Plant f={f} x={680} z={14} s={0.85} />
     </g>
   );
 }
 
 function DataFloor() {
-  const top = floorTop("4F");
-  const g = groundY("4F");
+  const f: FloorId = "4F";
   return (
     <g aria-hidden="true">
-      {/* chart on the wall */}
-      <rect x={232} y={top + 28} width={56} height={34} rx={2} fill="#1b2034" />
-      <path d={`M238,${top + 54} L250,${top + 46} L262,${top + 50} L274,${top + 38} L284,${top + 42}`} stroke="var(--team-data-ai)" strokeWidth={2} fill="none" />
-      {/* server rack */}
-      <rect x={700} y={g - 62} width={26} height={62} rx={2} fill="#1b2034" />
+      <OnBackWall f={f}>
+        <rect x={180} y={20} width={64} height={38} rx={2} fill="#1b2034" />
+        <path d="M186,50 L200,40 L214,45 L228,31 L238,35" stroke="var(--team-data-ai)" strokeWidth={2} fill="none" />
+      </OnBackWall>
+      <Box f={f} x={680} z={22} w={26} d={18} h={70} top="#2b3150" front="#1b2034" side="#141828" />
       {[0, 1, 2, 3, 4].map((i) => (
         <g key={i}>
-          <rect x={703} y={g - 58 + i * 12} width={20} height={8} rx={1} fill="#2b3150" />
-          <circle cx={719} cy={g - 54 + i * 12} r={1.4} fill={i % 2 ? "var(--matcha)" : "var(--andon)"} />
+          <polygon points={pts([project(f, 683, 22, 8 + i * 12), project(f, 703, 22, 8 + i * 12), project(f, 703, 22, 16 + i * 12), project(f, 683, 22, 16 + i * 12)])} fill="#2b3150" />
+          <circle cx={project(f, 699, 22)[0]} cy={project(f, 699, 22, 12 + i * 12)[1]} r={1.5} fill={i % 2 ? "var(--matcha)" : "var(--andon)"} />
         </g>
       ))}
     </g>
@@ -206,41 +289,49 @@ function DataFloor() {
 }
 
 function Engineering() {
-  const top = floorTop("3F");
+  const f: FloorId = "3F";
   return (
     <g aria-hidden="true">
-      {/* whiteboard by the Tech Lead */}
-      <rect x={100} y={top + 28} width={64} height={40} rx={2} fill="#ece6d8" />
-      <rect x={106} y={top + 34} width={18} height={10} fill="none" stroke="#6f8fe0" strokeWidth={1.5} />
-      <rect x={138} y={top + 34} width={18} height={10} fill="none" stroke="#6f8fe0" strokeWidth={1.5} />
-      <rect x={122} y={top + 52} width={18} height={10} fill="none" stroke="#e0906f" strokeWidth={1.5} />
-      <path d={`M124,${top + 39} L138,${top + 39} M131,${top + 44} L131,${top + 52}`} stroke="#6b7090" strokeWidth={1} />
-      <Plant x={712} floor="3F" s={0.8} />
+      <OnBackWall f={f}>
+        <rect x={40} y={18} width={70} height={44} rx={2} fill="#ece6d8" />
+        <rect x={47} y={25} width={20} height={11} fill="none" stroke="#6f8fe0" strokeWidth={1.5} />
+        <rect x={82} y={25} width={20} height={11} fill="none" stroke="#6f8fe0" strokeWidth={1.5} />
+        <rect x={64} y={45} width={20} height={11} fill="none" stroke="#e0906f" strokeWidth={1.5} />
+        <path d="M67,30 L82,30 M74,36 L74,45" stroke="#6b7090" strokeWidth={1} />
+        {/* kanban */}
+        <rect x={470} y={18} width={110} height={46} rx={2} fill="#1b2034" />
+        {[0, 1, 2].map((c) =>
+          [0, 1].map((r) => (
+            <rect key={`${c}${r}`} x={476 + c * 36} y={24 + r * 18} width={28} height={12} rx={1} fill={["#6f8fe0", "#f3b54a", "#8db580"][c]} opacity={0.85} />
+          )),
+        )}
+      </OnBackWall>
+      <Plant f={f} x={690} z={14} s={0.85} />
     </g>
   );
 }
 
 function Analysis() {
-  const top = floorTop("2F");
+  const f: FloorId = "2F";
   return (
     <g aria-hidden="true">
-      {/* sticky-note wall */}
-      {Array.from({ length: 12 }).map((_, i) => (
-        <rect key={i} x={300 + (i % 6) * 17} y={top + 28 + Math.floor(i / 6) * 17} width={13} height={13} rx={1} fill={["#f3d27a", "#e0906f", "#9fd0c7", "#f3d27a"][i % 4]} transform={`rotate(${(i % 3) - 1} ${306 + (i % 6) * 17} ${top + 34})`} />
-      ))}
-      {/* pinned wireframe */}
-      <rect x={560} y={top + 26} width={44} height={56} rx={2} fill="#ece6d8" />
-      <rect x={566} y={top + 32} width={32} height={6} fill="#c9c2b8" />
-      <rect x={566} y={top + 42} width={32} height={18} fill="none" stroke="#c9c2b8" />
-      <rect x={566} y={top + 64} width={14} height={6} rx={3} fill="var(--team-analysis-design)" />
-      <Plant x={680} floor="2F" />
+      <OnBackWall f={f}>
+        {Array.from({ length: 12 }).map((_, i) => (
+          <rect key={i} x={250 + (i % 6) * 18} y={18 + Math.floor(i / 6) * 18} width={14} height={14} rx={1} fill={["#f3d27a", "#e0906f", "#9fd0c7", "#f3d27a"][i % 4]} transform={`rotate(${(i % 3) - 1} ${257 + (i % 6) * 18} 25)`} />
+        ))}
+        <rect x={520} y={16} width={46} height={58} rx={2} fill="#ece6d8" />
+        <rect x={526} y={22} width={34} height={6} fill="#c9c2b8" />
+        <rect x={526} y={32} width={34} height={20} fill="none" stroke="#c9c2b8" />
+        <rect x={526} y={56} width={15} height={6} rx={3} fill="var(--team-analysis-design)" />
+      </OnBackWall>
+      <Box f={f} x={600} z={16} w={60} d={20} h={16} top="#d9cbb6" front="#b8a88f" side="#988a74" />
+      <Plant f={f} x={690} z={12} />
     </g>
   );
 }
 
 function Lobby({ onShelf }: { onShelf: (shelf: string) => void }) {
-  const top = floorTop("1F");
-  const g = groundY("1F");
+  const f: FloorId = "1F";
   const teamColour: Record<string, string> = {
     Everyone: "#c9c2b8",
     Executive: "var(--team-executive)",
@@ -251,24 +342,17 @@ function Lobby({ onShelf }: { onShelf: (shelf: string) => void }) {
   };
   return (
     <g>
-      {/* glass door */}
-      <g aria-hidden="true">
-        <rect x={DOOR_X - 16} y={g - 62} width={32} height={62} fill="#9cc3e0" opacity={0.2} />
-        <rect x={DOOR_X - 16} y={g - 62} width={32} height={62} fill="none" stroke="#6f7591" />
-        <path d={`M${DOOR_X},${g - 62} L${DOOR_X},${g}`} stroke="#6f7591" />
-      </g>
+      <OnBackWall f={f}>
+        <text x={110} y={34} textAnchor="middle" fontSize={20} fontWeight={700} fill="var(--washi)" aria-hidden="true">未来</text>
+        <text x={110} y={50} textAnchor="middle" fontSize={10} fill="var(--fog)" aria-hidden="true">Mirai K.K.</text>
+        <text x={230} y={16} fontSize={11} fill="var(--fog)" aria-hidden="true">Skill library</text>
+      </OnBackWall>
       {/* reception */}
-      <g aria-hidden="true">
-        <rect x={170} y={g - 30} width={70} height={30} rx={3} fill="#8a6f55" />
-        <rect x={170} y={g - 30} width={70} height={4} rx={2} fill="#a6896c" />
-        <text x={205} y={g - 12} textAnchor="middle" fontSize={11} fill="#ece6d8">受付</text>
-        <text x={205} y={top + 30} textAnchor="middle" fontSize={16} fontWeight={700} fill="var(--washi)" opacity={0.9}>未来</text>
-        <text x={205} y={top + 44} textAnchor="middle" fontSize={9} fill="var(--fog)">Mirai K.K.</text>
-      </g>
-      {/* skill library: one shelf per shelf group, clickable */}
-      <text x={300} y={top + 24} fontSize={10} fill="var(--fog)" aria-hidden="true">Skill library</text>
+      <Box f={f} x={140} z={10} w={80} d={14} h={28} {...WOOD} />
+      <text x={project(f, 180, 10)[0]} y={project(f, 180, 10, 10)[1]} textAnchor="middle" fontSize={11} fill="#ece6d8" aria-hidden="true">受付</text>
+      {/* shelves against the back wall, one per shelf group */}
       {SHELVES.map((shelf, i) => {
-        const x = 300 + i * 56;
+        const x = 270 + i * 62;
         const books = shelf.skills.length;
         return (
           <g
@@ -286,121 +370,163 @@ function Lobby({ onShelf }: { onShelf: (shelf: string) => void }) {
             }}
           >
             <title>{`${shelf.name}: ${books} skills`}</title>
-            <rect x={x} y={top + 30} width={48} height={g - top - 30} rx={2} fill="#3a3248" />
-            {[0, 1, 2].map((r) => (
-              <rect key={r} x={x + 2} y={top + 48 + r * 18} width={44} height={2} fill="#5a4c66" />
-            ))}
+            <Box f={f} x={x} z={30} w={50} d={12} h={74} {...SHELF} />
             {Array.from({ length: books }).map((_, b) => {
               const row = Math.floor(b / 3);
               const col = b % 3;
               return (
-                <rect
+                <Box
                   key={b}
-                  x={x + 5 + col * 13 + (row % 2) * 3}
-                  y={top + 35 + row * 18}
-                  width={9}
-                  height={13}
-                  rx={1}
-                  fill={teamColour[shelf.name]}
-                  opacity={0.95 - b * 0.06}
+                  f={f}
+                  x={x + 6 + col * 14}
+                  z={30}
+                  w={10}
+                  d={1}
+                  h={16}
+                  lift={52 - row * 24}
+                  top="#fff3"
+                  front={teamColour[shelf.name]}
+                  side="#0004"
                 />
               );
             })}
           </g>
         );
       })}
-      <Plant x={712} floor="1F" s={1.1} />
+      {/* revolving glass door at the front */}
+      <polygon points={pts([project(f, DOOR_X - 16, 2), project(f, DOOR_X + 16, 2), project(f, DOOR_X + 16, 2, 62), project(f, DOOR_X - 16, 2, 62)])} fill="#9cc3e0" opacity={0.16} aria-hidden="true" />
+      <polygon points={pts([project(f, DOOR_X - 16, 2), project(f, DOOR_X + 16, 2), project(f, DOOR_X + 16, 2, 62), project(f, DOOR_X - 16, 2, 62)])} fill="none" stroke="#6f7591" aria-hidden="true" />
+      <Plant f={f} x={680} z={14} s={1.1} />
     </g>
   );
 }
 
 function Roof() {
-  const g = groundY("RF");
+  const f: FloorId = "RF";
+  const g = groundY(f);
+  const L = BUILDING_X;
+  const R = BUILDING_X + BUILDING_W;
+  const [sx, sy] = project(f, 360, 36, 46);
   return (
     <g aria-hidden="true">
-      {/* roof deck */}
-      <rect x={BUILDING_X - 6} y={ROOF_H - 8} width={BUILDING_W + 12} height={8} fill="#3a4160" />
-      {/* railing */}
-      <path d={`M${BUILDING_X},${g - 22} L${BUILDING_X + BUILDING_W},${g - 22}`} stroke="#4b5378" strokeWidth={2} />
-      {Array.from({ length: 39 }).map((_, i) => (
-        <rect key={i} x={BUILDING_X + i * 20} y={g - 22} width={1.5} height={22} fill="#4b5378" />
-      ))}
-      {/* water tank */}
-      <rect x={130} y={g - 60} width={46} height={40} rx={6} fill="#5a6185" />
-      <rect x={136} y={g - 20} width={4} height={20} fill="#4b5378" />
-      <rect x={166} y={g - 20} width={4} height={20} fill="#4b5378" />
-      {/* neon sign */}
-      <rect x={330} y={g - 66} width={150} height={34} rx={4} fill="#1b1e30" />
-      <text x={405} y={g - 42} textAnchor="middle" fontSize={20} fontWeight={700} fill="#f6c9d4" style={{ filter: "drop-shadow(0 0 4px #e57a96)" }}>
+      {/* deck */}
+      <polygon points={pts([[L, g], [R, g], [R + BACK_DX, g - BACK_DY], [L + BACK_DX, g - BACK_DY]])} fill="#4a5172" />
+      <rect x={L} y={g} width={BUILDING_W} height={10} fill="#454c6c" />
+      {/* neon sign at the back */}
+      <Box f={f} x={300} z={36} w={150} d={6} h={34} lift={24} top="#2b3150" front="#1b1e30" side="#141828" />
+      <Box f={f} x={318} z={38} w={3} d={3} h={24} {...STEEL} />
+      <Box f={f} x={428} z={38} w={3} d={3} h={24} {...STEEL} />
+      <text x={sx + 15} y={sy + 2} textAnchor="middle" fontSize={22} fontWeight={700} fill="#f6c9d4" style={{ filter: "drop-shadow(0 0 4px #e57a96)" }}>
         未来 MIRAI
       </text>
-      <rect x={350} y={g - 32} width={3} height={32} fill="#4b5378" />
-      <rect x={457} y={g - 32} width={3} height={32} fill="#4b5378" />
+      {/* water tank */}
+      <Box f={f} x={112} z={26} w={44} d={14} h={14} {...STEEL} />
+      <Box f={f} x={110} z={24} w={48} d={18} h={34} lift={14} top="#7a82a8" front="#5a6185" side="#454c6c" />
       {/* vending machine */}
-      <rect x={580} y={g - 50} width={30} height={50} rx={3} fill="#c8504a" />
-      <rect x={584} y={g - 45} width={22} height={20} rx={1} fill="#f0e6d8" opacity={0.85} />
+      <Box f={f} x={560} z={28} w={30} d={14} h={52} top="#e06a62" front="#c8504a" side="#9c3a36" />
+      <polygon points={pts([project(f, 564, 28, 26), project(f, 586, 28, 26), project(f, 586, 28, 46), project(f, 564, 28, 46)])} fill="#f0e6d8" opacity={0.85} />
       {[0, 1, 2].map((i) => (
-        <rect key={i} x={586 + i * 7} y={g - 42} width={4} height={14} rx={1} fill={["#5fb3a8", "#f3b54a", "#7f9cf5"][i]} />
+        <polygon key={i} points={pts([project(f, 567 + i * 7, 28, 30), project(f, 571 + i * 7, 28, 30), project(f, 571 + i * 7, 28, 43), project(f, 567 + i * 7, 28, 43)])} fill={["#5fb3a8", "#f3b54a", "#7f9cf5"][i]} />
       ))}
-      <Plant x={660} floor="RF" s={0.9} />
-      <Plant x={250} floor="RF" s={0.75} />
+      {/* bench */}
+      <Box f={f} x={460} z={20} w={50} d={10} h={10} {...WOOD} />
+      <Plant f={f} x={650} z={20} s={0.9} />
+      <Plant f={f} x={230} z={22} s={0.8} />
+      {/* railing along the front edge */}
+      <path d={`M${L},${g - 22} L${R},${g - 22}`} stroke="#6f7591" strokeWidth={2} />
+      {Array.from({ length: 38 }).map((_, i) => (
+        <rect key={i} x={L + i * 20} y={g - 22} width={1.5} height={22} fill="#6f7591" />
+      ))}
     </g>
   );
 }
 
 function Street() {
-  const top = floorTop("GF");
-  const g = groundY("GF");
+  const f: FloorId = "GF";
+  const top = floorTop(f);
+  const g = groundY(f);
   return (
     <g aria-hidden="true">
-      <rect x={VIEW_X} y={top} width={VIEW_W - VIEW_X} height={VIEW_H - top} fill="#2a2f45" />
-      <rect x={VIEW_X} y={g} width={VIEW_W - VIEW_X} height={4} fill="#4b5378" />
-      <rect x={VIEW_X} y={g + 4} width={VIEW_W - VIEW_X} height={VIEW_H - g - 4} fill="#1d2133" />
-      {Array.from({ length: 13 }).map((_, i) => (
-        <rect key={i} x={VIEW_X + i * 80 + 20} y={g + 12} width={40} height={3} fill="#4b5378" />
+      {/* sidewalk with depth */}
+      <polygon points={pts([[VIEW_X, g], [VIEW_W, g], [VIEW_W, top], [VIEW_X, top]])} fill="#3a4060" />
+      {Array.from({ length: 20 }).map((_, i) => (
+        <path key={i} d={`M${VIEW_X + i * 54},${g} L${VIEW_X + i * 54 + BACK_DX},${g - BACK_DY}`} stroke="#323855" />
+      ))}
+      <rect x={VIEW_X} y={g} width={VIEW_W - VIEW_X} height={8} fill="#5a6185" />
+      <rect x={VIEW_X} y={g + 8} width={VIEW_W - VIEW_X} height={VIEW_H - g - 8} fill="#1d2133" />
+      {Array.from({ length: 14 }).map((_, i) => (
+        <rect key={i} x={VIEW_X + i * 80 + 20} y={g + 20} width={40} height={3} fill="#4b5378" />
       ))}
       {/* front steps */}
-      <rect x={DOOR_X - 24} y={top} width={48} height={g - top} fill="#343a55" />
-      {/* bus stop */}
-      <rect x={SPOTS.busStop.x + 118} y={g - 64} width={3} height={64} fill="#8a90a6" />
-      <circle cx={SPOTS.busStop.x + 119.5} cy={g - 66} r={10} fill="#ece6d8" />
-      <text x={SPOTS.busStop.x + 119.5} y={g - 62.5} textAnchor="middle" fontSize={9} fill="var(--yoru)">バス</text>
-      <rect x={SPOTS.busStop.x - 170} y={g - 6} width={280} height={3} rx={1.5} fill="#4b5378" opacity={0.6} />
+      <Box f={f} x={DOOR_X - 26} z={6} w={52} d={22} h={8} top="#5a6185" front="#454c6c" side="#363c58" />
+      {/* bus shelter */}
+      <Box f={f} x={SPOTS.busStop.x - 170} z={26} w={160} d={4} h={3} lift={60} top="#9cc3e0" front="#7aa3c0" side="#5a7f99" opacity={0.7} />
+      <Box f={f} x={SPOTS.busStop.x - 170} z={26} w={3} d={3} h={60} {...STEEL} />
+      <Box f={f} x={SPOTS.busStop.x - 13} z={26} w={3} d={3} h={60} {...STEEL} />
+      <Box f={f} x={SPOTS.busStop.x - 150} z={24} w={120} d={6} h={10} {...WOOD} />
+      {/* bus stop sign */}
+      <Box f={f} x={SPOTS.busStop.x + 40} z={10} w={3} d={3} h={64} {...STEEL} />
+      <circle cx={project(f, SPOTS.busStop.x + 42, 10)[0]} cy={project(f, SPOTS.busStop.x + 42, 10, 68)[1]} r={11} fill="#ece6d8" />
+      <text x={project(f, SPOTS.busStop.x + 42, 10)[0]} y={project(f, SPOTS.busStop.x + 42, 10, 64)[1]} textAnchor="middle" fontSize={9} fill="var(--yoru)">バス</text>
       {/* street lamp */}
-      <rect x={40} y={g - 70} width={3} height={70} fill="#6f7591" />
-      <path d={`M41,${g - 70} q10,-6 20,0`} stroke="#6f7591" strokeWidth={3} fill="none" />
-      <circle cx={61} cy={g - 66} r={4} fill="#f6d79a" />
+      <Box f={f} x={-20} z={10} w={3} d={3} h={78} {...STEEL} />
+      <circle cx={project(f, -10, 10)[0] + 10} cy={project(f, -18, 10, 78)[1]} r={5} fill="#f6d79a" />
     </g>
   );
 }
 
 function Shaft({ activeFloors }: { activeFloors: Set<FloorId> }) {
-  const top = groundY("RF") - 58;
-  const bottom = floorTop("1F") + FLOOR_H - 8;
+  const floors: FloorId[] = ["RF", ...INDOOR];
   return (
     <g aria-hidden="true">
-      <rect x={SHAFT_X - 24} y={top} width={48} height={bottom - top} fill="#1b2034" />
-      <rect x={SHAFT_X - 24} y={top} width={2} height={bottom - top} fill="#3a4160" />
-      <rect x={SHAFT_X + 22} y={top} width={2} height={bottom - top} fill="#3a4160" />
-      <rect x={SHAFT_X - 1} y={top} width={2} height={bottom - top} fill="#2b3150" />
-      {(["RF", ...INDOOR] as FloorId[]).map((f) => (
+      {floors.map((f) => (
         <g key={f}>
-          <rect x={SHAFT_X - 20} y={groundY(f) - 1} width={40} height={2} fill="#3a4160" />
-          <circle cx={SHAFT_X + 16} cy={groundY(f) - 52} r={2.5} fill={activeFloors.has(f) ? "var(--andon)" : "#3a4160"} />
+          <Box f={f} x={SHAFT_X - 22} z={SHAFT_Z - 8} w={44} d={16} h={f === "RF" ? 74 : 98} top="#2b3150" front="#1b2034" side="#141828" opacity={0.92} />
+          <circle cx={project(f, SHAFT_X + 16, SHAFT_Z - 8)[0]} cy={project(f, SHAFT_X, SHAFT_Z - 8, 70)[1]} r={2.5} fill={activeFloors.has(f) ? "var(--andon)" : "#3a4160"} />
+          <path d={`M${project(f, SHAFT_X, SHAFT_Z - 8)[0]},${project(f, SHAFT_X, SHAFT_Z - 8)[1]} L${project(f, SHAFT_X, SHAFT_Z - 8, 62)[0]},${project(f, SHAFT_X, SHAFT_Z - 8, 62)[1]}`} stroke="#3a4160" />
         </g>
       ))}
     </g>
   );
 }
 
+function Exterior() {
+  const L = BUILDING_X;
+  const R = BUILDING_X + BUILDING_W;
+  const top = ROOF_H - 10;
+  const bottom = floorTop("GF");
+  return (
+    <g aria-hidden="true">
+      {/* right side face of the building */}
+      <polygon points={pts([[R, top], [R + BACK_DX, top - BACK_DY], [R + BACK_DX, bottom - BACK_DY], [R, bottom]])} fill="#2b3150" />
+      {INDOOR.map((f) => {
+        const t = floorTop(f);
+        return (
+          <polygon
+            key={f}
+            points={pts([[R + 6, t + 30], [R + BACK_DX - 6, t + 30 - BACK_DY + 8], [R + BACK_DX - 6, t + 80 - BACK_DY + 8], [R + 6, t + 80]])}
+            fill="#9cc3e0"
+            opacity={0.18}
+          />
+        );
+      })}
+      {/* left pillar */}
+      <rect x={L - 8} y={top} width={8} height={bottom - top} fill="#3a4160" />
+    </g>
+  );
+}
+
+/* ---------- Scene ---------- */
 export function Scene({
   world,
+  places,
   selected,
   reducedMotion,
   onSelectAgent,
   onSelectShelf,
 }: {
   world: World;
+  places: Record<string, Place>;
   selected: string | null;
   reducedMotion: boolean;
   onSelectAgent: (slug: string) => void;
@@ -413,6 +539,8 @@ export function Scene({
   }
   const approvedCount = Object.values(world.approvals).filter((a) => a.status === "approved").length;
   const focus = new Set(world.focus);
+  // Draw people further back first.
+  const people = [...company.agents].sort((a, b) => places[b.slug].z - places[a.slug].z);
 
   return (
     <svg
@@ -432,42 +560,44 @@ export function Scene({
         </clipPath>
       </defs>
       <rect x={VIEW_X} y={0} width={VIEW_W - VIEW_X} height={VIEW_H} fill="url(#sky)" />
-      {/* distant skyline */}
       <g aria-hidden="true" opacity={0.35}>
-        {[[-70, 280, 50], [-30, 360, 60], [0, 300, 60], [50, 220, 40], [840, 260, 60], [790, 340, 50], [20, 420, 70], [830, 470, 70]].map(([x, y, w], i) => (
-          <rect key={i} x={x} y={y} width={w} height={VIEW_H - y} fill="#10131f" />
+        {[[-80, 300, 50], [-40, 380, 60], [860, 260, 60], [900, 360, 50]].map(([x, y, w], i) => (
+          <g key={i}>
+            <rect x={x} y={y} width={w} height={VIEW_H - y} fill="#10131f" />
+            <polygon points={pts([[x + w, y], [x + w + 14, y - 8], [x + w + 14, VIEW_H], [x + w, VIEW_H]])} fill="#0b0d16" />
+          </g>
         ))}
       </g>
-      <Street />
       <g clipPath="url(#frame)">
+        <Street />
+        <Exterior />
         <Roof />
-        {INDOOR.map((f) => (
-          <Wall key={f} floor={f} active={active.has(f)} />
+        {/* bottom floor first, so each floor's slab sits on top of the wall below */}
+        {[...INDOOR].reverse().map((f) => (
+          <Room key={f} f={f} active={active.has(f)} />
         ))}
-        {/* outer walls */}
-        <rect x={BUILDING_X - 6} y={ROOF_H} width={6} height={floorTop("GF") - ROOF_H} fill="#3a4160" aria-hidden="true" />
-        <rect x={BUILDING_X + BUILDING_W} y={ROOF_H} width={6} height={floorTop("GF") - ROOF_H} fill="#3a4160" aria-hidden="true" />
         <Executive approvedCount={approvedCount} stamp={world.stamp} />
         <Quality />
         <DataFloor />
         <Engineering />
         <Analysis />
         <Lobby onShelf={onSelectShelf} />
-        <Shaft activeFloors={active} />
-        <rect x={BUILDING_X - 124} y={ROOF_H} width={110} height={floorTop("GF") - ROOF_H} rx={4} fill="#1b2034" aria-hidden="true" />
-        {INDOOR.map((f) => (
-          <FloorTag key={f} floor={f} />
-        ))}
         {Object.entries(DESKS).map(([slug, d]) => {
           const s = world.agents[slug];
-          const lit = s.status === "running" && s.at.floor === d.floor && s.at.x === d.x;
-          return <Desk key={slug} x={d.x} floor={d.floor} lit={lit} />;
+          const lit = s.status === "running" && samePlace(places[slug], d);
+          return <Desk key={slug} place={d} lit={lit} />;
         })}
-        {company.agents.map((a) => (
+        <Shaft activeFloors={active} />
+        <rect x={BUILDING_X - 134} y={ROOF_H - 10} width={116} height={floorTop("GF") - ROOF_H + 10} rx={4} fill="#1b2034" aria-hidden="true" />
+        {INDOOR.map((f) => (
+          <FloorTag key={f} f={f} />
+        ))}
+        {people.map((a) => (
           <AgentSprite
             key={a.slug}
             agent={a}
             state={world.agents[a.slug]}
+            place={places[a.slug]}
             selected={selected === a.slug}
             dimmed={focus.size > 0 && !focus.has(a.slug) && selected !== a.slug}
             reducedMotion={reducedMotion}

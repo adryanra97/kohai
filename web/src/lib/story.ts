@@ -4,7 +4,7 @@ import { desk, type AgentState, type Step } from "./world";
 
 const ON_DEMAND = company.agents.filter((a) => a.staffing === "on-demand").map((a) => a.slug);
 
-const busStop = (i: number): Place => ({ floor: "GF", x: SPOTS.busStop.x - 150 + i * 30 });
+const busStop = (i: number): Place => ({ floor: "GF", x: SPOTS.busStop.x - 150 + i * 30, z: 6 + (i % 2) * 12 });
 const at = (slug: string, dx = 0): Place => ({ ...DESKS[slug], x: DESKS[slug].x + dx });
 
 const all = (slugs: string[], patch: (slug: string, i: number) => Partial<AgentState>) =>
@@ -19,7 +19,7 @@ export const STORY: Step[] = [
   {
     clock: "08:59",
     caption:
-      "Five core agents sit at their desks. Their timer heartbeats are off, so none of them runs until someone assigns work. The other nine roles aren't hired yet.",
+      "Five core agents are in the office with nothing assigned, so they wander around. Their timer heartbeats are off, which means none of them runs until someone gives them work. The other nine roles aren't hired yet.",
     focus: ["ceo", "delivery-manager", "system-analyst", "tech-lead", "qa-engineer"],
     feed: [{ actor: "board", action: "opened", text: "Board opened the office for the day" }],
   },
@@ -303,13 +303,13 @@ export const STORY: Step[] = [
   {
     clock: "18:30",
     caption:
-      "Agents with nothing assigned go idle and use no quota until the next task arrives. Every step of this day is a record Paperclip keeps: tasks, heartbeat runs, approvals, and the log on the right.",
+      "Agents with nothing assigned go back to wandering and use no quota until the next task arrives. Every step of this day is a record Paperclip keeps: tasks, heartbeat runs, approvals, and the log on the right.",
     focus: [],
     agents: {
       ceo: "clear",
       "delivery-manager": { status: "idle" },
       ...all(ON_DEMAND, () => ({ status: "idle", at: SPOTS.offstage })),
     },
-    feed: [{ actor: "board", action: "closed", text: "On-demand staff went home. Core staff stay asleep at their desks" }],
+    feed: [{ actor: "board", action: "closed", text: "On-demand staff went home. Core staff stay idle until the next task" }],
   },
 ];

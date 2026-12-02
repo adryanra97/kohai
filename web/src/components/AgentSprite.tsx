@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Agent } from "@/lib/company";
-import { DESKS, groundY, route, type Place } from "@/lib/layout";
+import { DESKS, project, route, samePlace, type Place } from "@/lib/layout";
 import type { AgentState } from "@/lib/world";
 
 const SKIN = ["#f1c9a5", "#d9a77f", "#b98260", "#8d5a3f", "#f5d7bd"];
@@ -28,11 +28,12 @@ const HAIRSTYLES = [
   "M-11.5,-26 C-15,-56 15,-56 11.5,-26 L8.5,-26 C9,-44 -9,-44 -8.5,-26 Z",
 ];
 
-const SPEED = 420; // user units per second
+const SPEED = 300; // user units per second
 
 export function AgentSprite({
   agent,
   state,
+  place,
   selected,
   dimmed,
   reducedMotion,
@@ -40,13 +41,16 @@ export function AgentSprite({
 }: {
   agent: Agent;
   state: AgentState;
+  place: Place;
   selected: boolean;
   dimmed: boolean;
   reducedMotion: boolean;
   onSelect: (slug: string) => void;
 }) {
   const ref = useRef<SVGGElement>(null);
-  const pos = useRef<Place>(state.at);
+  const pos = useRef<Place>(place);
+  const queued = useRef<Place | null>(null);
+  const moving = useRef(false);
   const [walking, setWalking] = useState(false);
   const [facing, setFacing] = useState<1 | -1>(1);
 
@@ -56,57 +60,66 @@ export function AgentSprite({
   const style = HAIRSTYLES[(h >> 5) % HAIRSTYLES.length];
   const uniform = `var(--team-${agent.team})`;
 
-  const atDesk =
-    DESKS[agent.slug] &&
-    state.at.floor === DESKS[agent.slug].floor &&
-    state.at.x === DESKS[agent.slug].x &&
-    !walking;
-  const seated = atDesk;
-  const asleep = state.status === "idle" && atDesk && !state.say;
+  const home = DESKS[agent.slug];
+  const atDesk = !!home && samePlace(place, home) && !walking;
+  const seated = atDesk && state.status === "running";
+
+  const xy = (p: Place) => project(p.floor, p.x, p.z);
 
   // Place the sprite on first render without animating.
   useLayoutEffect(() => {
     const el = ref.current;
-    if (el) el.style.transform = `translate(${state.at.x}px, ${groundY(state.at.floor)}px)`;
+    const [x, y] = xy(place);
+    if (el) el.style.transform = `translate(${x}px, ${y}px)`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Walk to each new place in turn. A new target that arrives mid-walk waits
+  // in a one-slot queue, so characters never jump.
   useEffect(() => {
     const el = ref.current;
-    const from = pos.current;
-    const to = state.at;
-    if (!el || (from.floor === to.floor && from.x === to.x)) return;
-    pos.current = to;
-    const end = `translate(${to.x}px, ${groundY(to.floor)}px)`;
-    const pts = route(from, to);
-    const dx = pts[pts.length - 1].x - pts[pts.length - 2].x;
-    if (dx !== 0) setFacing(dx > 0 ? 1 : -1);
-    if (reducedMotion) {
-      el.style.transform = end;
-      return;
-    }
-    const lens = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y));
-    const total = lens.reduce((a, b) => a + b, 0) || 1;
-    let acc = 0;
-    const frames = pts.map((p, i) => {
-      if (i > 0) acc += lens[i - 1];
-      return { transform: `translate(${p.x}px, ${p.y}px)`, offset: acc / total };
-    });
-    const duration = Math.min(3400, Math.max(500, (total / SPEED) * 1000));
-    setWalking(true);
-    const anim = el.animate(frames, { duration, easing: "linear", fill: "forwards" });
-    anim.onfinish = () => {
-      el.style.transform = end;
-      anim.cancel();
-      setWalking(false);
-      if (DESKS[agent.slug]?.floor === to.floor && DESKS[agent.slug]?.x === to.x) setFacing(1);
+    if (!el) return;
+    const walk = (to: Place) => {
+      const from = pos.current;
+      if (samePlace(from, to)) return;
+      pos.current = to;
+      const [ex, ey] = xy(to);
+      const end = `translate(${ex}px, ${ey}px)`;
+      const pts = route(from, to);
+      const dx = pts[pts.length - 1].x - pts[pts.length - 2].x;
+      if (Math.abs(dx) > 1) setFacing(dx > 0 ? 1 : -1);
+      if (reducedMotion) {
+        el.style.transform = end;
+        return;
+      }
+      const lens = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y));
+      const total = lens.reduce((x, y) => x + y, 0) || 1;
+      let acc = 0;
+      const frames = pts.map((p, i) => {
+        if (i > 0) acc += lens[i - 1];
+        return { transform: `translate(${p.x}px, ${p.y}px)`, offset: acc / total };
+      });
+      const duration = Math.min(4200, Math.max(450, (total / SPEED) * 1000));
+      moving.current = true;
+      setWalking(true);
+      const anim = el.animate(frames, { duration, easing: "linear", fill: "forwards" });
+      anim.onfinish = () => {
+        el.style.transform = end;
+        anim.cancel();
+        moving.current = false;
+        const next = queued.current;
+        queued.current = null;
+        if (next && !samePlace(next, pos.current)) walk(next);
+        else {
+          setWalking(false);
+          if (home && samePlace(to, home)) setFacing(1);
+        }
+      };
     };
-    return () => {
-      el.style.transform = end;
-      anim.cancel();
-      setWalking(false);
-    };
-  }, [state.at, reducedMotion, agent.slug]);
+    if (moving.current) queued.current = place;
+    else walk(place);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [place.floor, place.x, place.z, reducedMotion]);
 
   const status =
     state.status === "running"
@@ -137,11 +150,11 @@ export function AgentSprite({
       }}
     >
       <title>{`${agent.name}: ${status}`}</title>
-      <ellipse className="halo" cx={0} cy={-26} rx={22} ry={34} fill="none" stroke="var(--andon)" strokeWidth={1.5} strokeDasharray="4 3" />
+      <ellipse className="halo" cx={0} cy={-29} rx={24} ry={37} fill="none" stroke="var(--andon)" strokeWidth={1.5} strokeDasharray="4 3" />
       {/* hit area */}
-      <rect x={-16} y={-58} width={32} height={60} fill="transparent" />
+      <rect x={-18} y={-64} width={36} height={66} fill="transparent" />
       <ellipse cx={seated ? 4 : 0} cy={0} rx={11} ry={2.5} fill="#000" opacity={0.25} />
-      <g transform={`scale(${facing},1)`}>
+      <g transform={`scale(${facing * 1.12},1.12)`}>
         {seated ? (
           <g>
             {/* thighs forward, shins down */}
@@ -165,30 +178,25 @@ export function AgentSprite({
         <circle cx={4} cy={seated ? -40 : -39} r={1.2} fill="#1b1b24" />
       </g>
 
-      {asleep && (
-        <text className="zzz" x={12} y={-52} fontSize={10} fill="var(--fog)" aria-hidden="true">
-          z z
-        </text>
-      )}
       {state.status === "pending_approval" && (
         <g aria-hidden="true">
-          <circle cx={0} cy={-62} r={7} fill="var(--ai)" />
-          <text x={0} y={-58.5} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--yoru)">?</text>
+          <circle cx={0} cy={-68} r={7} fill="var(--ai)" />
+          <text x={0} y={-64.5} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--yoru)">?</text>
         </g>
       )}
       {badge && (
         <g aria-hidden="true">
-          <rect x={-22} y={-71} width={44} height={16} rx={8} fill="var(--andon)" />
-          <text x={0} y={-59.5} textAnchor="middle" fontSize={10} fill="var(--yoru)" fontFamily="var(--font-code)">
+          <rect x={-22} y={-77} width={44} height={16} rx={8} fill="var(--andon)" />
+          <text x={0} y={-65.5} textAnchor="middle" fontSize={10} fill="var(--yoru)" fontFamily="var(--font-code)">
             {badge}
           </text>
         </g>
       )}
       {bubble && (
         <g aria-hidden="true">
-          <rect x={-bubbleW / 2} y={-80} width={bubbleW} height={22} rx={11} fill="var(--washi)" />
-          <path d="M-4,-58.5 L0,-52 L4,-58.5 Z" fill="var(--washi)" />
-          <text x={0} y={-65} textAnchor="middle" fontSize={11} fill="var(--yoru)">
+          <rect x={-bubbleW / 2} y={-86} width={bubbleW} height={22} rx={11} fill="var(--washi)" />
+          <path d="M-4,-64.5 L0,-59 L4,-64.5 Z" fill="var(--washi)" />
+          <text x={0} y={-71} textAnchor="middle" fontSize={11} fill="var(--yoru)">
             {bubble}
           </text>
         </g>

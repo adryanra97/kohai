@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SHELVES } from "@/lib/company";
 import { STORY } from "@/lib/story";
+import { usePlaces } from "@/lib/wander";
 import { worldAt } from "@/lib/world";
 import { Panel, type Tab } from "./Panel";
 import { Scene } from "./Scene";
@@ -33,6 +34,7 @@ export function Office() {
   const reducedMotion = useReducedMotion();
 
   const world = useMemo(() => worldAt(STORY, step), [step]);
+  const places = usePlaces(world, !reducedMotion);
   const last = STORY.length - 1;
 
   useEffect(() => {
@@ -105,6 +107,7 @@ export function Office() {
         <div className="scene-wrap">
           <Scene
             world={world}
+            places={places}
             selected={selected}
             reducedMotion={reducedMotion}
             onSelectAgent={selectAgent}
