@@ -34,6 +34,35 @@ npm run dev
 `web/src/data/company.json`, so edits to an agent or a skill show up in the
 office on the next build.
 
+
+## Use the company in Paperclip
+
+`company/` is an Agent Companies package (`agentcompanies/v1`), so a Paperclip
+instance can import it straight from this repository. Preview first:
+
+```sh
+paperclipai company import adryanra97/kohai/company --target new --dry-run
+paperclipai company import adryanra97/kohai/company --target new --new-company-name "Mirai K.K."
+```
+
+or with the generic installer:
+
+```sh
+npx companies.sh add adryanra97/kohai/company --target new
+```
+
+After importing:
+
+- Paperclip starts imported agents with heartbeats off. Turn on the Delivery
+  Manager's daily heartbeat; everyone else wakes on assignment.
+- Install Gemini CLI on the machine that runs the agents; the adapter is
+  `gemini_local`.
+- Put a client's KAK or ToR in `docs/client/` of the project repository and
+  assign the intake task to the CEO.
+- The package has not been run on a live instance yet. `.paperclip.yaml`
+  follows the published layout as far as it is documented; check the dry-run
+  preview for anything it skips.
+
 ## Deploy on Vercel
 
 Import the repository and set **Root Directory** to `web`. Vercel detects

@@ -259,5 +259,9 @@ role or skill and record the metrics listed there. No run has been recorded yet.
 
 ## 13. Status
 
+Import: `paperclipai company import adryanra97/kohai/company --target new --dry-run`
+(see the repository README for the steps after importing).
+
+
 A design, written to be imported into Paperclip. In Kohai the company runs as a
 labelled simulation whose records follow Paperclip's data model.

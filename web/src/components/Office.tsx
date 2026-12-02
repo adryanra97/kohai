@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SHELVES, type FloorId } from "@/lib/company";
 import { FLOOR_NAMES, INDOOR } from "@/lib/layout";
@@ -8,9 +9,13 @@ import { useEmotes } from "@/lib/emotes";
 import { usePlaces } from "@/lib/wander";
 import { worldAt } from "@/lib/world";
 import { Panel, type Tab } from "./Panel";
-import { FloorView } from "./FloorView";
-import { Scene, skyAt } from "./Scene";
+import { skyAt } from "@/lib/sky";
 import { Sidebar } from "./Sidebar";
+
+const Office3D = dynamic(() => import("./three/Office3D"), {
+  ssr: false,
+  loading: () => <div className="office3d loading">Opening the office…</div>,
+});
 
 const STEP_MS = 5200;
 
@@ -85,6 +90,7 @@ export function Office() {
     setTab("library");
   }, []);
 
+  const sky = skyAt(world.clock);
   const running = Object.values(world.agents).filter((a) => a.status === "running").length;
   const waiting = Object.values(world.approvals).filter((a) => a.status === "pending").length;
   const issues = Object.values(world.issues);
@@ -143,32 +149,18 @@ export function Office() {
           </span>
         </div>
 
-        <div className="scene-wrap">
-          {view === "building" ? (
-            <Scene
-              world={world}
-              places={places}
-              emotes={emotes}
-              selected={selected}
-              reducedMotion={reducedMotion}
-              onSelectAgent={selectAgent}
-              onSelectShelf={selectShelf}
-              onSelectFloor={pickView}
-            />
-          ) : (
-            <FloorView
-              key={view}
-              floor={view}
-              world={world}
-              places={places}
-              emotes={emotes}
-              sky={skyAt(world.clock)}
-              selected={selected}
-              reducedMotion={reducedMotion}
-              onSelectAgent={selectAgent}
-              onSelectShelf={selectShelf}
-            />
-          )}
+        <div className="scene-wrap" style={{ background: `linear-gradient(${sky[0]}, ${sky[1]})` }}>
+          <Office3D
+            view={view}
+            world={world}
+            places={places}
+            emotes={emotes}
+            selected={selected}
+            reducedMotion={reducedMotion}
+            onSelectAgent={selectAgent}
+            onSelectShelf={selectShelf}
+            onSelectFloor={pickView}
+          />
         </div>
 
         <div className="storybar">
