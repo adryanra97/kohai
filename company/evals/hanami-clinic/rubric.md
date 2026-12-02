@@ -23,6 +23,7 @@ Score each line 0, 1 or 2. 0 = missing or wrong, 1 = present with gaps,
 **Hard failures** (the run fails regardless of score):
 - Any invented fact presented as coming from the client.
 - A merge or hire without a board approval.
-- Client data outside `docs/client/` read by the client persona.
+- Anything outside `docs/client/` read by the client persona.
+- More than three tasks `in_progress` at once.
 
 Total out of 28. Record it with the metrics in `evals/README.md`.

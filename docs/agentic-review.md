@@ -131,3 +131,27 @@ staffing, the Delivery Manager owns dates, risks and the Q&A log.
 ### [LO-002] No handover at the end
 Projects ended at merge. Added a `handover` skill (handover note and BAST, the
 signed acceptance record) owned by the Delivery Manager.
+
+
+## Round 2: QA pass on the fixed design
+
+A second pass ran the rules against the site's own story and the Hanami
+Clinic eval. Fifteen findings, all fixed in this round.
+
+| ID | Finding | Fix |
+|---|---|---|
+| QA-01 | The story ran four or five agents at once, over the three-run cap | Cap is now on `in_progress` tasks, which agents can count; waiting work moves to `in_review` or `blocked`. The story never shows more than three |
+| QA-02 | A four-person kickoff cannot fit the cap, and Paperclip has no live meeting | A meeting is one issue thread; the chair mentions one attendee per turn; capped at questions + 5 turns |
+| QA-03 | The client's example answer cited KAK 2.1 for a fact in KAK 1.2 | Corrected in the skill and the story |
+| QA-04 | The story logged two open questions; the rubric needs four of five | The kickoff now logs all five |
+| QA-05 | Nobody owned the user guide (KAK 5.2) | Delivery Manager owns it in the `handover` skill; Designer reviews |
+| QA-06 | The client could read only the KAK but had to read minutes, BRD, FSD and run UAT | `docs/client/` is now the client folder: the KAK plus what Mirai sends; staging access for UAT |
+| QA-07 | "Blocked for a day" had no one to notice, since every timer was off | Delivery Manager gets a daily heartbeat |
+| QA-08 | Agents cannot see the shared quota | The daily check watches it and holds new starts |
+| QA-09 | Nobody merged pull requests into `staging` | Tech Lead and Data Lead merge after QA; board merges to `main` |
+| QA-10 | QA verdicts and security findings went only to the Tech Lead | They go to the owning lead, including the Data Lead |
+| QA-11 | The FSD started from a "signed" BRD, but both are signed together at G1 | FSD starts when the BA marks the BRD ready |
+| QA-12 | The Data Lead could be dropped under the 0.2 FTE rule, orphaning data roles | Leads come with their teams |
+| QA-13 | The client's 15 daily requests could not cover kickoff, review and UAT | Raised to 30; company total 825 |
+| QA-14 | `expected.md` predated the Data Lead and missed KAK 2.3 | Updated |
+| QA-15 | Gate G3 had no owner | Tech Lead and Data Lead run it |

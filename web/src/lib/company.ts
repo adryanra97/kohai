@@ -62,7 +62,9 @@ export const PERMISSION_LABELS: Record<string, string> = {
   "open-pr": "Open pull requests",
   "read-data": "Read project data",
   "propose-hire": "Propose hires to the board",
-  "read-kak": "Read the KAK only (docs/client)",
+  "read-client-folder": "Read the client folder only (docs/client)",
+  "use-staging": "Use the staging preview",
+  "merge-staging": "Merge to staging after QA passes",
 };
 
 /** Skill shelves, in the order they stand in the lobby library. */

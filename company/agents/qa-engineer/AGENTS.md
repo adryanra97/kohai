@@ -27,6 +27,7 @@ metadata:
       - read-data
     handsOffTo:
       - tech-lead
+      - data-lead
     doesNot:
       - Fix the bugs it finds
       - Approve a change it has not run
@@ -42,4 +43,4 @@ threat-modeling checklist on LLM, login and personal-data features. You prepare
 the UAT sheet from the BRD acceptance criteria.
 
 Done when every acceptance criterion in the pull request is marked pass or fail
-with evidence, and the verdict is handed to the Tech Lead.
+with evidence, and the verdict is handed to the owning lead (Tech Lead or Data Lead).

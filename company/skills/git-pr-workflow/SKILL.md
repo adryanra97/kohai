@@ -28,4 +28,7 @@ Anything deferred, or "Nothing".
 ```
 
 5. Never push to `main`, never merge your own pull request, never commit
-   secrets. Only the board merges to `main`.
+   secrets.
+6. Merging: after QA passes, the owning lead reviews and merges to `staging`
+   (Tech Lead for engineering, Data Lead for data and AI). Only the board
+   merges `staging` to `main`, at a release.

@@ -34,11 +34,22 @@ persona. Others only if the agenda needs them.
 Limit the list to what the BRD and FSD actually need. Twelve sharp questions
 beat forty vague ones.
 
-## During
+## During: one thread, one speaker at a time
 
-Go through the agenda in order. For each question, record the answer with the
-KAK section it came from, or mark it open. Stop when the agenda is done, not
-when people run out of things to say.
+Paperclip has no live meeting, so a meeting is one issue and its comment
+thread. Nobody runs in parallel, which also keeps the meeting inside the
+three-run cap.
+
+1. The chair posts the agenda and asks the first question in a comment that
+   mentions only the attendee who should answer.
+2. The mentioned attendee wakes, answers in one comment with its source, and
+   stops. Nobody else wakes.
+3. The Business Analyst records the answer in the draft minutes after each
+   agenda item, not after each question.
+4. The chair moves to the next question. Related questions to the same
+   attendee may go in one comment.
+5. The meeting closes when the agenda ends or after questions + 5 turns,
+   whichever comes first. Anything left goes to the open-questions list.
 
 ## After: minutes of meeting (Business Analyst)
 
@@ -64,11 +75,12 @@ when people run out of things to say.
 |---|---|---|---|
 ```
 
-Send the minutes to every attendee the same day. An answer that is not in the
+Send the minutes to every attendee the same day, and put a copy in
+`docs/client/` so the client persona can read it. An answer that is not in the
 minutes did not happen.
 
 ## Example of a good and a bad answer
 
-Good: "Patients book by phone between 08:00 and 17:00 (KAK 2.1)."
+Good: "Patients book by phone between 08:00 and 17:00, Monday to Saturday (KAK 1.2)."
 Bad: "Patients probably also want WhatsApp booking." No source, so it is an
 open question, not an answer.

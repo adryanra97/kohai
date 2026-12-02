@@ -2,8 +2,8 @@
 # The markdown files stay readable without this file; Paperclip reads it on import.
 # No secret values belong here. A live instance supplies credentials itself.
 #
-# Every agent runs at most one heartbeat at a time and only wakes on demand.
-# The company-wide cap of three concurrent runs, the 15-minute run limit and the
+# Every agent runs at most one heartbeat at a time and wakes on demand. Only
+# the Delivery Manager also has a daily timer. The cap of three in-progress tasks, the 15-minute run limit and the
 # daily request budgets are policy in skills/mirai-conventions; enforce them on
 # the instance where it supports it.
 schema: paperclip/v1
@@ -35,9 +35,16 @@ agents:
 
   delivery-manager:
     role: pm
-    capabilities: Tracks timeline and risks, writes status reports.
+    capabilities: Runs the daily check (queue, stalls, quota), tracks timeline and risks, writes status reports.
     adapter: *gemini
-    runtime: *asleep
+    # The only timer in the company: one check a day finds stalled tasks and
+    # starts queued ones. Everyone else wakes only when work is assigned.
+    runtime:
+      heartbeat:
+        enabled: true
+        intervalSec: 86400
+        wakeOnDemand: true
+        maxConcurrentRuns: 1
     permissions: *no-create
 
   system-analyst:

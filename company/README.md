@@ -117,11 +117,11 @@ passed.
 | 1 | Kickoff meeting | CEO (chair), BA, SA, client | Agenda, question list, minutes (MoM) | Minutes sent; every question answered or open with an owner |
 | 2 | Analysis | BA, SA, client | BRD, then FSD; Q&A log | **G1** board signs off BRD and FSD (`request_board_approval`) after the client persona checks them against the KAK |
 | 3 | Staffing | CEO | Effort per role from the FSD | **G2** board approves hires (`hire_agent`) |
-| 4 | Design | TL, Data Lead, UX, BE, FE, QA | ADRs, API contract, data contracts, wireframes, test plan | **G3** design review: contract merged, test plan drafted |
-| 5 | Build | Engineers, data and AI roles | Pull requests, one per task | Tests pass, QA verdict |
+| 4 | Design | TL, Data Lead, UX, BE, FE, QA | ADRs, API contract, data contracts, wireframes, test plan | **G3** design review by the Tech Lead and Data Lead: contract merged, test plan drafted |
+| 5 | Build | Engineers, data and AI roles | Pull requests, one per task | Tests pass, QA verdict, lead merges to `staging` |
 | 6 | Verify | QA, Security (or QA's checklist) | Verdicts, threat models | Lead review; loop limits apply |
 | 7 | UAT | QA, client, DM | UAT results against the BRD | **G4** board approves release and merge |
-| 8 | Handover | DM, DevOps | Deployment, handover note, BAST, lessons learned | Project closed |
+| 8 | Handover | DM, DevOps | Deployment, user guide, handover note, BAST, lessons learned | Project closed |
 
 Anything outside the signed BRD at any stage becomes a change request (CEO
 sizes it, board decides).
@@ -134,11 +134,19 @@ with sources, open questions and action items after. Every turn in a meeting
 asks a listed question, answers one, or records a decision. A meeting ends when
 the agenda ends.
 
+Paperclip has no live meeting, so a meeting is one issue and its comment
+thread. The chair asks in a comment that mentions only the attendee who should
+answer; that attendee wakes, answers with a source, and stops. One speaker at
+a time keeps a four-person meeting inside the three-task cap, and the thread
+is capped at the number of questions plus five turns.
+
 ## 6. The client persona
 
 The client is played by an agent so the full engagement can be practised. It
-is labelled "[Simulated client]" everywhere, reads only `docs/client/` (the KAK),
-answers only with a quote from it, and replies "Not in the KAK" otherwise, which
+is labelled "[Simulated client]" everywhere and reads only the client folder,
+`docs/client/`: the KAK plus what Mirai sends it (minutes, BRD and FSD for
+review, the UAT sheet). It uses the staging preview for UAT. It answers only
+with a quote from the KAK or the minutes, and replies "Not in the KAK" otherwise, which
 turns the question into an open question. It can point out contradictions with
 the KAK but cannot approve anything: sign-off is a board approval.
 
@@ -155,10 +163,10 @@ R = does the work, A = accountable, C = consulted, I = informed.
 | ADRs | I | | | C | | R/A | C | C | C | | C | | |
 | API contract | | | | C | C | A | C | R (BE), C (FE) | | C | | | |
 | Data contracts | | | | C | | C | A | | R (DE) | | | | |
-| Pull requests | | | | | | A | A | R | R | C | C | | Merge |
+| Pull requests | | | | | | A, merges to staging | A, merges to staging | R | R | C | C | | |
 | Test plan, UAT sheet | | C | C | C | | | | | | R/A | C | C | |
-| Release | C | R | | | | C | C | R (DO) | | C | | C | A |
-| Handover, BAST | I | R/A | C | | | C | C | C | | | | C | Sign |
+| Release | C | R | | | | C | C | R (DO) | | C | | C | A, merges to main |
+| User guide, handover, BAST | I | R/A | C | | C | C | C | C | | | | C | Sign |
 
 ## 8. Where roles stop
 
@@ -189,10 +197,15 @@ Overlap is settled by one question: who owns the artifact?
 
 **Quota and runs**
 
-- All agents share one Gemini CLI quota. At most three run at once; leads
-  stagger assignments.
+- All agents share one Gemini CLI quota. At most three tasks are
+  `in_progress` at once. Agents can count that themselves, so it is the rule
+  they check before starting; waiting work goes to `in_review` or `blocked` so
+  it does not hold a slot.
+- The Delivery Manager is the only agent with a timer. Its daily check starts
+  queued tasks, escalates anything stalled for a working day or rejected a
+  third time, and holds new starts when the quota is close to its limit.
 - A run stops after 15 minutes and reports what it has.
-- Daily request budgets per agent total 805, leaving room under a 1,000-request
+- Daily request budgets per agent total 825, leaving room under a 1,000-request
   daily limit for retries and the board's own use.
 
 **Communication**
@@ -213,12 +226,13 @@ Overlap is settled by one question: who owns the artifact?
 | Action | Who |
 |---|---|
 | Read repositories and documents | Everyone except the client persona |
-| Read the KAK (`docs/client/`) | Everyone, and it is all the client persona can read |
+| Read the client folder (`docs/client/`) | Everyone; the client persona reads only this, plus the staging preview |
 | Open a pull request | Frontend, Backend, DevOps, Data Engineer, AI Engineer |
 | Run code and tests | Engineers, DevOps, QA, Data Engineer, Data Scientist, AI Engineer, Security |
+| Merge to `staging` after QA passes | Tech Lead (engineering), Data Lead (data and AI) |
 | Read project data (synthetic) | Data & AI team, Data Lead, QA |
 | Propose a hire | CEO only |
-| Approve hires, budgets, sign-offs, merges, releases | Board only |
+| Approve hires, budgets, sign-offs, merges to `main`, releases | Board only |
 
 Paperclip enforces agent creation (`canCreateAgents`). On a live instance the
 rest needs: branch protection on `main`, read-only repository tokens for roles

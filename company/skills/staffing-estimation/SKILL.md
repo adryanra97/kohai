@@ -16,6 +16,8 @@ item needs, and let arithmetic decide how much.
 4. Sum effort per role and divide by the project duration to get FTE.
 5. Propose a hire only for roles with real work. A role under 0.2 FTE is
    usually better covered by a core agent or dropped from scope.
+6. Leads come with their teams: hiring any data or AI role means hiring the
+   Data Lead too, whatever its FTE, so nobody is left without a reviewer.
 
 Output:
 

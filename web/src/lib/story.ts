@@ -84,42 +84,42 @@ export const STORY: Step[] = [
   {
     clock: "10:15",
     caption:
-      "Kickoff in the 2F meeting room. Every turn either asks a listed question, answers it with a KAK section, or records a decision. No small talk: it costs quota and leaves nothing behind.",
+      "Kickoff in the 2F meeting room. In Paperclip a meeting is one task thread: the chair mentions one person, only that person wakes and answers with a source. One speaker at a time, so four people never take more than one run.",
     focus: ["ceo", "business-analyst", "system-analyst", "client"],
     agents: {
-      ceo: { status: "running", at: SPOTS.meeting1, say: "Q1, please" },
-      "business-analyst": { at: SPOTS.meeting2 },
-      "system-analyst": { status: "running", at: SPOTS.meeting3 },
-      client: { status: "running", at: SPOTS.meeting4, say: "KAK 2.1: by phone" },
+      ceo: { status: "idle", at: SPOTS.meeting1, say: "Q1: how do patients book?" },
+      "business-analyst": { status: "idle", at: SPOTS.meeting2, say: "Taking minutes" },
+      "system-analyst": { status: "idle", at: SPOTS.meeting3 },
+      client: { status: "running", at: SPOTS.meeting4, say: "KAK 1.2: by phone" },
     },
     feed: [
-      { actor: "ceo", action: "meeting.started", entity: "MIR-2", text: "Kickoff started: CEO, BA, SA, client (simulated)" },
-      { actor: "client", action: "answer", text: "Q1 answered from KAK 2.1: bookings are by phone, 08:00 to 17:00" },
+      { actor: "ceo", action: "meeting.started", entity: "MIR-2", text: "Kickoff started in the MIR-2 thread: CEO, BA, SA, client (simulated)" },
+      { actor: "client", action: "answer", text: "Q1 answered from KAK 1.2: bookings are by phone, 08:00 to 17:00, Monday to Saturday" },
     ],
   },
   {
     clock: "10:45",
     caption:
-      "Asked about reminders and a target no-show rate, the client answers \"Not in the KAK\" instead of guessing. Both go on the open-questions list with an owner.",
+      "On reminders the client quotes KAK 2.3 (today the front desk phones the day before) and says the rest is not in the KAK. Same for the target no-show rate, slot length, report readers and the FAQ source. No guesses: five open questions, each with an owner.",
     focus: ["client", "business-analyst"],
     agents: {
-      client: { say: "Not in the KAK" },
-      "business-analyst": { say: "OQ-01, OQ-02 logged" },
+      client: { status: "idle", say: "Not in the KAK" },
+      "business-analyst": { status: "running", say: "OQ-01 to OQ-05" },
     },
     feed: [
-      { actor: "client", action: "answer", text: "Q7 and Q9: not in the KAK" },
-      { actor: "business-analyst", action: "issue.updated", entity: "MIR-2", text: "Business Analyst logged OQ-01 (reminders) and OQ-02 (target rate)" },
+      { actor: "client", action: "answer", text: "Q7: KAK 2.3 covers today's reminder calls; reminders in the new system are not in the KAK" },
+      { actor: "business-analyst", action: "issue.updated", entity: "MIR-2", text: "Business Analyst logged OQ-01 to OQ-05: target rate, reminders, slot length, report readers, FAQ source" },
     ],
   },
   {
     clock: "11:20",
     caption:
-      "The meeting ends when the agenda ends. Minutes go out the same morning: four decisions, ten sourced answers, two open questions, and action items with owners.",
+      "The meeting ends when the agenda ends. Minutes go out the same morning, with a copy in the client folder: four decisions, seven sourced answers, five open questions, and action items with owners.",
     focus: ["business-analyst"],
     agents: {
       ceo: { status: "idle", at: desk("ceo") },
       "system-analyst": { status: "idle", at: desk("system-analyst") },
-      "business-analyst": { at: desk("business-analyst"), say: "MoM sent" },
+      "business-analyst": { status: "idle", at: desk("business-analyst"), say: "MoM sent" },
       client: { status: "idle", at: SPOTS.lobby },
     },
     issues: { "MIR-2": { status: "done" } },
@@ -137,7 +137,7 @@ export const STORY: Step[] = [
   {
     clock: "13:30",
     caption:
-      "With the BRD done, the System Analyst writes the FSD: fourteen testable requirements, each traced to a business requirement, including \"a slot can be booked only once\".",
+      "With the BRD marked ready, the System Analyst writes the FSD: fourteen testable requirements, each traced to a business requirement, including \"a slot can be booked only once\".",
     focus: ["system-analyst", "business-analyst"],
     agents: {
       "business-analyst": { status: "idle", task: undefined },
@@ -199,7 +199,7 @@ export const STORY: Step[] = [
   {
     clock: "15:15",
     caption:
-      "Five design tasks are ready, but at most three agents may run at once on the shared quota. The API contract goes first: Backend drafts it, Frontend reviews it, the Tech Lead approves. The Data Lead and Designer wait their turn.",
+      "Five design tasks are ready, but at most three tasks may be in progress at once on the shared quota. The API contract goes first: Backend drafts it, Frontend reviews it, the Tech Lead approves. The Data Lead and Designer wait their turn.",
     focus: ["tech-lead", "backend-engineer", "frontend-engineer", "data-lead", "ux-designer"],
     agents: {
       "tech-lead": { status: "running", task: "MIR-5", say: "ADR-001: data stays in ID" },
@@ -211,13 +211,13 @@ export const STORY: Step[] = [
     issues: { "MIR-5": { title: "API contract and ADR-001", status: "in_progress", assignee: "backend-engineer" } },
     feed: [
       { actor: "tech-lead", action: "issue.created", entity: "MIR-5", text: "Tech Lead opened MIR-5: API contract first" },
-      { actor: "tech-lead", action: "policy", text: "3 runs active; Data Lead and Designer queued" },
+      { actor: "tech-lead", action: "policy", text: "3 tasks in progress; Data Lead and Designer stay in todo" },
     ],
   },
   {
     clock: "15:50",
     caption:
-      "The contract is merged, so implementation can start without the two sides drifting apart. The Data Lead now assigns the appointments pipeline.",
+      "The contract is merged, so implementation can start without the two sides drifting apart. The Tech Lead's slot frees up, and the Delivery Manager's queue gives it to the appointments pipeline.",
     focus: ["frontend-engineer", "backend-engineer", "data-engineer"],
     agents: {
       "tech-lead": { status: "idle", task: undefined },
@@ -238,11 +238,12 @@ export const STORY: Step[] = [
   },
   {
     clock: "16:30",
-    caption: "QA runs the booking API and finds the bug REQ-004 was written for: two patients can book the same 10:00 slot. Round one goes back to Backend.",
+    caption: "Backend and Frontend hand their pull requests over, which frees their slots. QA runs the booking API and finds the bug REQ-004 was written for: two patients can book the same 10:00 slot. Round one goes back to Backend.",
     focus: ["qa-engineer", "backend-engineer"],
     agents: {
       "qa-engineer": { status: "running", task: "MIR-7", at: near("backend-engineer"), say: "Same slot, two patients" },
-      "backend-engineer": { status: "running" },
+      "backend-engineer": { status: "idle", say: "Waiting for QA" },
+      "frontend-engineer": { status: "idle", say: "In review" },
     },
     issues: { "MIR-7": { status: "blocked" } },
     feed: [{ actor: "qa-engineer", action: "issue.updated", entity: "MIR-7", text: "QA Engineer requested changes on MIR-7 (round 1): double booking" }],
@@ -253,8 +254,9 @@ export const STORY: Step[] = [
       "The fix fails again under parallel requests. Two rejected rounds is the limit, so instead of a third try the task goes to the Tech Lead, who splits it: lock the slot first, then confirm.",
     focus: ["qa-engineer", "tech-lead", "backend-engineer"],
     agents: {
-      "qa-engineer": { say: "Round 2: still fails" },
+      "qa-engineer": { status: "idle", say: "Round 2: still fails" },
       "tech-lead": { status: "running", at: near("backend-engineer", -44), say: "Split it: lock, then confirm" },
+      "backend-engineer": { status: "running", say: "Slot lock first" },
     },
     feed: [
       { actor: "qa-engineer", action: "issue.updated", entity: "MIR-7", text: "QA Engineer rejected MIR-7 again (round 2) and escalated" },
@@ -263,7 +265,7 @@ export const STORY: Step[] = [
   },
   {
     clock: "17:20",
-    caption: "With the smaller task, the fix lands with a test that fails without it. QA passes it.",
+    caption: "With the smaller task, the fix lands with a test that fails without it. QA passes it, and the Tech Lead merges it to staging.",
     focus: ["qa-engineer", "backend-engineer"],
     agents: {
       "qa-engineer": { status: "idle", at: desk("qa-engineer"), task: undefined, say: "Passed" },
@@ -273,7 +275,8 @@ export const STORY: Step[] = [
       "data-engineer": { status: "idle", task: undefined },
     },
     issues: { "MIR-7": { status: "done" }, "MIR-6": { status: "done" }, "MIR-8": { status: "done" } },
-    feed: [{ actor: "qa-engineer", action: "issue.updated", entity: "MIR-7", text: "QA Engineer passed MIR-7, MIR-6 and MIR-8" }],
+    feed: [{ actor: "qa-engineer", action: "issue.updated", entity: "MIR-7", text: "QA Engineer passed MIR-7, MIR-6 and MIR-8" },
+      { actor: "tech-lead", action: "merged", entity: "MIR-7", text: "Tech Lead merged MIR-6 and MIR-7 to staging; Data Lead merged MIR-8" }],
   },
   {
     clock: "17:35",
@@ -304,7 +307,7 @@ export const STORY: Step[] = [
   },
   {
     clock: "18:10",
-    caption: "The leads recommend the release. Gate G4 is the board's: it approves the merge, DevOps deploys, and the Delivery Manager writes the handover note and the BAST.",
+    caption: "The leads recommend the release. Gate G4 is the board's: it approves the merge to main, DevOps deploys, and the Delivery Manager hands over the user guide, the handover note and the BAST.",
     focus: ["devops-engineer", "delivery-manager"],
     stamp: "APR-4",
     approvals: { "APR-4": { type: "request_board_approval", title: "Release 1 and merge to main", status: "approved" } },
@@ -312,12 +315,12 @@ export const STORY: Step[] = [
       client: { status: "idle", at: SPOTS.offstage },
       "qa-engineer": { status: "idle", task: undefined },
       "devops-engineer": { status: "running", task: "MIR-11", say: "Deploying" },
-      "delivery-manager": { say: "BAST signed" },
+      "delivery-manager": { say: "Guide + BAST" },
     },
     issues: { "MIR-11": { title: "Release and handover", status: "done", assignee: "delivery-manager" }, "MIR-1": { status: "done" } },
     feed: [
       { actor: "board", action: "approval.approved", entity: "APR-4", text: "Board approved release 1" },
-      { actor: "delivery-manager", action: "handover", entity: "MIR-11", text: "Delivery Manager sent the handover note and BAST" },
+      { actor: "delivery-manager", action: "handover", entity: "MIR-11", text: "Delivery Manager sent the user guide, handover note and BAST" },
     ],
   },
   {
