@@ -1,0 +1,113 @@
+# Paperclip-only settings for the Mirai K.K. package.
+# The markdown files stay readable without this file; Paperclip reads it on import.
+# No secret values belong here. A live instance supplies credentials itself.
+schema: paperclip/v1
+
+agents:
+  ceo:
+    role: ceo
+    capabilities: Plans projects, proposes hires, reports to the board.
+    adapter: &gemini
+      type: gemini_local
+      config: {}
+    runtime: &asleep
+      heartbeat:
+        enabled: false
+        wakeOnDemand: true
+        maxConcurrentRuns: 1
+    permissions:
+      canCreateAgents: true
+      canCreateSkills: false
+
+  delivery-manager:
+    role: pm
+    capabilities: Tracks timeline and risks, writes status reports.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: &no-create
+      canCreateAgents: false
+      canCreateSkills: false
+
+  system-analyst:
+    role: pm
+    capabilities: Elicits requirements, models use cases and business processes.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
+
+  ux-designer:
+    role: designer
+    capabilities: Designs flows and wireframes, runs heuristic reviews.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
+
+  tech-lead:
+    role: cto
+    capabilities: Writes ADRs, splits work into tasks, reviews code.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
+
+  frontend-engineer:
+    role: engineer
+    capabilities: Implements UI tasks and opens pull requests.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
+
+  backend-engineer:
+    role: engineer
+    capabilities: Implements API and service tasks and opens pull requests.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
+
+  devops-engineer:
+    role: devops
+    capabilities: Maintains CI/CD, infrastructure, and deployments.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
+
+  data-engineer:
+    role: engineer
+    capabilities: Builds pipelines and schemas, owns data contracts.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
+
+  data-analyst:
+    role: researcher
+    capabilities: Defines metrics, builds dashboards, explains results.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
+
+  data-scientist:
+    role: researcher
+    capabilities: Designs experiments, trains and evaluates models.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
+
+  ai-engineer:
+    role: engineer
+    capabilities: Builds LLM and RAG features with eval sets.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
+
+  qa-engineer:
+    role: qa
+    capabilities: Plans and runs tests, gives pull request verdicts.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
+
+  security-engineer:
+    role: security
+    capabilities: Threat-models features and reports security findings.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
