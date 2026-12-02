@@ -23,6 +23,7 @@ export const ISO_DESKS: Record<string, Cell> = {
   "delivery-manager": { gx: 2, gy: 5.5 },
   "qa-engineer": { gx: 2.5, gy: 2.5 },
   "security-engineer": { gx: 2.5, gy: 6 },
+  "data-lead": { gx: 9.4, gy: 3.6 },
   "data-engineer": { gx: 2, gy: 2 },
   "data-analyst": { gx: 2, gy: 5.5 },
   "data-scientist": { gx: 6.5, gy: 2 },
@@ -32,6 +33,7 @@ export const ISO_DESKS: Record<string, Cell> = {
   "backend-engineer": { gx: 6.5, gy: 2 },
   "devops-engineer": { gx: 6.5, gy: 5.5 },
   "system-analyst": { gx: 2.5, gy: 2.5 },
+  "business-analyst": { gx: 5.2, gy: 2.5 },
   "ux-designer": { gx: 2.5, gy: 6 },
 };
 export const DESK_W = 2;
@@ -57,6 +59,16 @@ export function cellFor(place: Place, floor: FloorId): Cell | null {
   }
   if (samePlace(place, SPOTS.approval)) return APPROVAL;
   if (samePlace(place, SPOTS.approvalQueue)) return APPROVAL_QUEUE;
+  const MEETING: Record<string, Cell> = {
+    meeting1: { gx: 8.85, gy: 4.75 },
+    meeting2: { gx: 9.85, gy: 4.75 },
+    meeting3: { gx: 11.55, gy: 3.05 },
+    meeting4: { gx: 11.55, gy: 3.85 },
+  };
+  for (const [k, c] of Object.entries(MEETING)) {
+    if (samePlace(place, SPOTS[k as keyof typeof SPOTS])) return c;
+  }
+  if (samePlace(place, SPOTS.lobby)) return { gx: 4.2, gy: 6.2 };
   // Standing next to someone else's desk (a visit).
   if (place.z === DESK_Z) {
     let best: string | null = null;

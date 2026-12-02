@@ -73,22 +73,30 @@ export const DESKS: Record<string, Place> = {
   "delivery-manager": { floor: "6F", x: 330, z: DESK_Z },
   "qa-engineer": { floor: "5F", x: 190, z: DESK_Z },
   "security-engineer": { floor: "5F", x: 400, z: DESK_Z },
-  "data-engineer": { floor: "4F", x: 150, z: DESK_Z },
-  "data-analyst": { floor: "4F", x: 290, z: DESK_Z },
-  "data-scientist": { floor: "4F", x: 430, z: DESK_Z },
-  "ai-engineer": { floor: "4F", x: 570, z: DESK_Z },
+  "data-lead": { floor: "4F", x: 130, z: DESK_Z },
+  "data-engineer": { floor: "4F", x: 250, z: DESK_Z },
+  "data-analyst": { floor: "4F", x: 370, z: DESK_Z },
+  "data-scientist": { floor: "4F", x: 490, z: DESK_Z },
+  "ai-engineer": { floor: "4F", x: 610, z: DESK_Z },
   "tech-lead": { floor: "3F", x: 170, z: DESK_Z },
   "frontend-engineer": { floor: "3F", x: 320, z: DESK_Z },
   "backend-engineer": { floor: "3F", x: 460, z: DESK_Z },
   "devops-engineer": { floor: "3F", x: 600, z: DESK_Z },
-  "system-analyst": { floor: "2F", x: 200, z: DESK_Z },
-  "ux-designer": { floor: "2F", x: 440, z: DESK_Z },
+  "system-analyst": { floor: "2F", x: 160, z: DESK_Z },
+  "business-analyst": { floor: "2F", x: 290, z: DESK_Z },
+  "ux-designer": { floor: "2F", x: 420, z: DESK_Z },
 };
 
 export const SPOTS = {
   approval: { floor: "6F" as FloorId, x: 590, z: 14 },
   approvalQueue: { floor: "6F" as FloorId, x: 540, z: 10 },
   busStop: { floor: "GF" as FloorId, x: 600, z: 8 },
+  /** Meeting table on 2F (kaigishitsu), four seats. */
+  meeting1: { floor: "2F" as FloorId, x: 560, z: 6 },
+  meeting2: { floor: "2F" as FloorId, x: 600, z: 6 },
+  meeting3: { floor: "2F" as FloorId, x: 640, z: 6 },
+  meeting4: { floor: "2F" as FloorId, x: 680, z: 6 },
+  lobby: { floor: "1F" as FloorId, x: 260, z: 6 },
   offstage: { floor: "GF" as FloorId, x: VIEW_W + 60, z: 8 },
 };
 

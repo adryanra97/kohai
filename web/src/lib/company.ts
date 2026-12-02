@@ -9,7 +9,7 @@ export type Agent = {
   skills: string[];
   floor: FloorId;
   team: string;
-  staffing: "core" | "on-demand";
+  staffing: "core" | "on-demand" | "simulated";
   artifacts: string[];
   permissions: string[];
   handsOffTo: string[];
@@ -62,6 +62,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   "open-pr": "Open pull requests",
   "read-data": "Read project data",
   "propose-hire": "Propose hires to the board",
+  "read-kak": "Read the KAK only (docs/client)",
 };
 
 /** Skill shelves, in the order they stand in the lobby library. */
@@ -69,12 +70,15 @@ export const SHELVES: { name: string; skills: string[] }[] = [
   { name: "Everyone", skills: ["mirai-conventions", "handoff-note"] },
   {
     name: "Executive",
-    skills: ["task-writing", "project-intake", "staffing-estimation", "status-report", "risk-log"],
+    skills: ["task-writing", "project-intake", "staffing-estimation", "status-report", "risk-log", "change-request", "handover"],
   },
   {
     name: "Analysis & Design",
     skills: [
+      "kickoff-meeting",
       "requirements-elicitation",
+      "brd-writing",
+      "fsd-writing",
       "use-case-modeling",
       "bpmn-process-modeling",
       "wireframing",
@@ -85,6 +89,7 @@ export const SHELVES: { name: string; skills: string[] }[] = [
     name: "Engineering",
     skills: [
       "architecture-decision-record",
+      "api-contract",
       "code-review",
       "git-pr-workflow",
       "test-driven-development",
@@ -102,5 +107,6 @@ export const SHELVES: { name: string; skills: string[] }[] = [
       "rag-patterns",
     ],
   },
-  { name: "Quality", skills: ["test-planning", "accessibility-audit", "threat-modeling"] },
+  { name: "Quality", skills: ["test-planning", "uat-session", "accessibility-audit", "threat-modeling"] },
+  { name: "External", skills: ["client-persona"] },
 ];

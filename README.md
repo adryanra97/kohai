@@ -16,7 +16,9 @@ kohai/
 └── web/       the Kohai site (Next.js)
 ```
 
-`company/` is the single source of truth. The site reads its agents and skills
+`company/` is the single source of truth: seventeen agents, thirty-four skills,
+an engagement lifecycle with board gates, and an evaluation engagement in
+`company/evals/`. A review of the design is in `docs/agentic-review.md`. The site reads its agents and skills
 from there, and the same folder can be imported into a Paperclip instance.
 Start with the [company handbook](company/README.md).
 

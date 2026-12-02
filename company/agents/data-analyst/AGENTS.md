@@ -1,7 +1,7 @@
 ---
 name: Data Analyst
 title: Data Analyst
-reportsTo: tech-lead
+reportsTo: data-lead
 skills:
   - mirai-conventions
   - handoff-note
@@ -12,6 +12,7 @@ metadata:
     nameJa: データアナリスト
     floor: 4F
     team: data-ai
+    dailyRequests: 40
     staffing: on-demand
     artifacts:
       - Metric definitions

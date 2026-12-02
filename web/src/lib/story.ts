@@ -1,315 +1,336 @@
-import { company } from "./company";
 import { DESKS, SPOTS, type Place } from "./layout";
 import { desk, type AgentState, type Step } from "./world";
 
-const ON_DEMAND = company.agents.filter((a) => a.staffing === "on-demand").map((a) => a.slug);
+/** On-demand roles the CEO hires for this project. No Data Scientist: the FSD has no prediction work. */
+const HIRES = [
+  "ux-designer",
+  "frontend-engineer",
+  "backend-engineer",
+  "devops-engineer",
+  "data-lead",
+  "data-engineer",
+  "data-analyst",
+  "ai-engineer",
+  "security-engineer",
+];
+
+const CORE = ["ceo", "delivery-manager", "business-analyst", "system-analyst", "tech-lead", "qa-engineer"];
 
 const busStop = (i: number): Place => ({ floor: "GF", x: SPOTS.busStop.x - 150 + i * 30, z: 6 + (i % 2) * 12 });
-const at = (slug: string, dx = 0): Place => ({ ...DESKS[slug], x: DESKS[slug].x + dx });
+const near = (slug: string, dx = 52): Place => ({ ...DESKS[slug], x: DESKS[slug].x + dx });
 
 const all = (slugs: string[], patch: (slug: string, i: number) => Partial<AgentState>) =>
   Object.fromEntries(slugs.map((s, i) => [s, patch(s, i)]));
 
 /**
- * One working day at Mirai K.K., scripted. Each step is a set of changes to
- * Paperclip-shaped records: agent status, tasks (issues), approvals, and the
- * activity log.
+ * One engagement at Mirai K.K., scripted: from a client's KAK to a signed BAST.
+ * Each step changes Paperclip-shaped records: agent status, tasks (issues),
+ * approvals, and the activity log.
  */
 export const STORY: Step[] = [
   {
     clock: "08:59",
     caption:
-      "Five core agents are in the office with nothing assigned, so they wander around. Their timer heartbeats are off, which means none of them runs until someone gives them work. The other nine roles aren't hired yet.",
-    focus: ["ceo", "delivery-manager", "system-analyst", "tech-lead", "qa-engineer"],
+      "Six core agents are in the office with nothing assigned, so they wander. Their timer heartbeats are off: nobody runs until work arrives. Ten more roles are hired per project, and the client is played by an agent.",
+    focus: CORE,
     feed: [{ actor: "board", action: "opened", text: "Board opened the office for the day" }],
   },
   {
     clock: "09:00",
     caption:
-      "The board gives the CEO one goal: online booking for Hanami Clinic, a small dental practice. Assigning the task is what wakes the CEO.",
+      "A KAK arrives from Hanami Clinic, a small dental practice that wants online booking. The board hands it to the CEO, and the assignment is what wakes the CEO up.",
     focus: ["ceo"],
-    agents: { ceo: { status: "running", task: "MIR-1", say: "Reading the brief" } },
-    issues: {
-      "MIR-1": { title: "Online booking for Hanami Clinic", status: "in_progress", assignee: "ceo" },
-    },
+    agents: { ceo: { status: "running", task: "MIR-1", say: "Reading the KAK" } },
+    issues: { "MIR-1": { title: "KAK: online booking for Hanami Clinic", status: "in_progress", assignee: "ceo" } },
     feed: [
-      { actor: "board", action: "issue.created", entity: "MIR-1", text: "Board created MIR-1 Online booking for Hanami Clinic" },
+      { actor: "board", action: "issue.created", entity: "MIR-1", text: "Board created MIR-1 and attached the KAK" },
       { actor: "ceo", action: "heartbeat.started", entity: "MIR-1", text: "CEO woke up for MIR-1", wake: "assignment" },
     ],
   },
   {
-    clock: "09:20",
+    clock: "09:15",
     caption:
-      "The CEO turns the brief into a project plan with the project-intake skill. Work can't start until the board signs it, so the plan goes up to the approval room.",
+      "The CEO writes a project plan: booking, front-desk tools, a monthly report, and an optional FAQ assistant. Payments are out, because the KAK says so. Taking the project on needs the board's approval.",
     focus: ["ceo"],
     agents: { ceo: { status: "idle", at: SPOTS.approval, say: "Plan ready" } },
-    approvals: { "APR-1": { type: "approve_ceo_strategy", title: "Project plan for Hanami Clinic", status: "pending" } },
-    feed: [
-      { actor: "ceo", action: "approval.created", entity: "APR-1", text: "CEO asked the board to approve the project plan" },
-    ],
+    approvals: { "APR-1": { type: "approve_ceo_strategy", title: "Take on Hanami Clinic", status: "pending" } },
+    feed: [{ actor: "ceo", action: "approval.created", entity: "APR-1", text: "CEO asked the board to approve the project plan" }],
   },
   {
-    clock: "09:31",
-    caption:
-      "The board stamps it. In Paperclip this is an approve_ceo_strategy approval. Here it gets a hanko.",
+    clock: "09:25",
+    caption: "The board stamps it. Gate G0 passed. The CEO calls a kickoff meeting with the client.",
     focus: ["ceo"],
     stamp: "APR-1",
     approvals: { "APR-1": { status: "approved" } },
-    agents: { ceo: { status: "running", at: desk("ceo"), say: "Sizing the team" } },
+    agents: { ceo: { status: "running", at: desk("ceo"), say: "Kickoff at 10:15" } },
     feed: [{ actor: "board", action: "approval.approved", entity: "APR-1", text: "Board approved the project plan" }],
   },
   {
-    clock: "09:45",
+    clock: "09:50",
     caption:
-      "Staffing comes next. The CEO lists the work items, picks the role that owns each one, and asks to hire nine specialists. They wait at the bus stop while the board decides.",
-    focus: ["ceo", ...ON_DEMAND],
+      "The Business Analyst prepares the agenda and twelve questions, each tied to a section of the KAK. The client arrives in the lobby. It is an agent playing the clinic, labelled as a simulation everywhere.",
+    focus: ["business-analyst", "client"],
     agents: {
-      ceo: { status: "idle", at: SPOTS.approvalQueue, say: "Nine hires, please" },
-      ...all(ON_DEMAND, (_s, i) => ({ status: "pending_approval", at: busStop(i) })),
+      ceo: { status: "idle" },
+      "business-analyst": { status: "running", task: "MIR-2", say: "12 questions ready" },
+      client: { status: "idle", at: SPOTS.lobby, say: "[Simulated] Hello!" },
     },
-    approvals: { "APR-2": { type: "hire_agent", title: "Hire 9 on-demand staff", status: "pending" } },
+    issues: { "MIR-2": { title: "Kickoff: agenda, questions, minutes", status: "in_progress", assignee: "business-analyst" } },
     feed: [
-      { actor: "ceo", action: "approval.created", entity: "APR-2", text: "CEO asked to hire 9 on-demand staff (staffing-estimation)" },
+      { actor: "business-analyst", action: "heartbeat.started", entity: "MIR-2", text: "Business Analyst woke up for MIR-2", wake: "assignment" },
+      { actor: "client", action: "arrived", text: "Client persona joined (simulated, reads the KAK only)" },
     ],
   },
   {
-    clock: "10:02",
+    clock: "10:15",
     caption:
-      "Approved. The new staff walk in through the lobby and take the lift to their floors. Each one brings only the skills its role needs, borrowed from the library on 1F.",
-    focus: ON_DEMAND,
+      "Kickoff in the 2F meeting room. Every turn either asks a listed question, answers it with a KAK section, or records a decision. No small talk: it costs quota and leaves nothing behind.",
+    focus: ["ceo", "business-analyst", "system-analyst", "client"],
+    agents: {
+      ceo: { status: "running", at: SPOTS.meeting1, say: "Q1, please" },
+      "business-analyst": { at: SPOTS.meeting2 },
+      "system-analyst": { status: "running", at: SPOTS.meeting3 },
+      client: { status: "running", at: SPOTS.meeting4, say: "KAK 2.1: by phone" },
+    },
+    feed: [
+      { actor: "ceo", action: "meeting.started", entity: "MIR-2", text: "Kickoff started: CEO, BA, SA, client (simulated)" },
+      { actor: "client", action: "answer", text: "Q1 answered from KAK 2.1: bookings are by phone, 08:00 to 17:00" },
+    ],
+  },
+  {
+    clock: "10:45",
+    caption:
+      "Asked about reminders and a target no-show rate, the client answers \"Not in the KAK\" instead of guessing. Both go on the open-questions list with an owner.",
+    focus: ["client", "business-analyst"],
+    agents: {
+      client: { say: "Not in the KAK" },
+      "business-analyst": { say: "OQ-01, OQ-02 logged" },
+    },
+    feed: [
+      { actor: "client", action: "answer", text: "Q7 and Q9: not in the KAK" },
+      { actor: "business-analyst", action: "issue.updated", entity: "MIR-2", text: "Business Analyst logged OQ-01 (reminders) and OQ-02 (target rate)" },
+    ],
+  },
+  {
+    clock: "11:20",
+    caption:
+      "The meeting ends when the agenda ends. Minutes go out the same morning: four decisions, ten sourced answers, two open questions, and action items with owners.",
+    focus: ["business-analyst"],
+    agents: {
+      ceo: { status: "idle", at: desk("ceo") },
+      "system-analyst": { status: "idle", at: desk("system-analyst") },
+      "business-analyst": { at: desk("business-analyst"), say: "MoM sent" },
+      client: { status: "idle", at: SPOTS.lobby },
+    },
+    issues: { "MIR-2": { status: "done" } },
+    feed: [{ actor: "business-analyst", action: "issue.updated", entity: "MIR-2", text: "Business Analyst moved MIR-2 to done and sent the MoM" }],
+  },
+  {
+    clock: "12:30",
+    caption:
+      "The BRD sets the no-show goal against the KAK's own 18% baseline. The target stays an open question, because the clinic never gave one.",
+    focus: ["business-analyst"],
+    agents: { "business-analyst": { status: "running", task: "MIR-3", say: "BRD v0.1" } },
+    issues: { "MIR-3": { title: "BRD", status: "in_progress", assignee: "business-analyst" } },
+    feed: [{ actor: "business-analyst", action: "heartbeat.started", entity: "MIR-3", text: "Business Analyst started the BRD", wake: "assignment" }],
+  },
+  {
+    clock: "13:30",
+    caption:
+      "With the BRD done, the System Analyst writes the FSD: fourteen testable requirements, each traced to a business requirement, including \"a slot can be booked only once\".",
+    focus: ["system-analyst", "business-analyst"],
+    agents: {
+      "business-analyst": { status: "idle", task: undefined },
+      "system-analyst": { status: "running", task: "MIR-4", say: "REQ-004: no double booking" },
+    },
+    issues: { "MIR-3": { status: "done" }, "MIR-4": { title: "FSD", status: "in_progress", assignee: "system-analyst" } },
+    feed: [
+      { actor: "business-analyst", action: "issue.updated", entity: "MIR-3", text: "Business Analyst moved MIR-3 to done (BRD v1)" },
+      { actor: "system-analyst", action: "heartbeat.started", entity: "MIR-4", text: "System Analyst started the FSD", wake: "assignment" },
+    ],
+  },
+  {
+    clock: "14:20",
+    caption:
+      "The client checks both documents against the KAK and finds no contradictions. It cannot sign on anyone's behalf, so sign-off goes to the board as gate G1.",
+    focus: ["client", "ceo"],
+    agents: {
+      "system-analyst": { status: "idle", task: undefined },
+      client: { status: "running", say: "Matches the KAK" },
+      ceo: { status: "idle", at: SPOTS.approvalQueue, say: "Sign-off, please" },
+    },
+    issues: { "MIR-4": { status: "done" } },
+    approvals: { "APR-2": { type: "request_board_approval", title: "Sign off BRD v1 and FSD v1", status: "pending" } },
+    feed: [
+      { actor: "client", action: "review", text: "Client checked BRD v1 and FSD v1 against the KAK: no contradictions" },
+      { actor: "ceo", action: "approval.created", entity: "APR-2", text: "CEO asked the board to sign off BRD and FSD" },
+    ],
+  },
+  {
+    clock: "14:30",
+    caption: "Signed. From now on, anything outside the BRD is a change request, not a quiet extra.",
+    focus: ["ceo"],
     stamp: "APR-2",
     approvals: { "APR-2": { status: "approved" } },
+    agents: { client: { status: "idle", at: SPOTS.offstage }, ceo: { status: "running", at: desk("ceo"), say: "Sizing the team" } },
+    feed: [{ actor: "board", action: "approval.approved", entity: "APR-2", text: "Board signed off BRD v1 and FSD v1" }],
+  },
+  {
+    clock: "14:40",
+    caption:
+      "The CEO sizes the work from the FSD and asks for nine hires. No Data Scientist: nothing in the FSD needs a model. The candidates wait at the bus stop.",
+    focus: ["ceo", ...HIRES],
     agents: {
-      ceo: { at: desk("ceo") },
-      ...all(ON_DEMAND, (s) => ({ status: "idle", at: desk(s) })),
+      ceo: { status: "idle", at: SPOTS.approvalQueue, say: "Nine hires" },
+      ...all(HIRES, (_s, i) => ({ status: "pending_approval", at: busStop(i) })),
     },
+    approvals: { "APR-3": { type: "hire_agent", title: "Hire 9 on-demand staff", status: "pending" } },
+    feed: [{ actor: "ceo", action: "approval.created", entity: "APR-3", text: "CEO asked to hire 9 staff (staffing-estimation from the FSD)" }],
+  },
+  {
+    clock: "14:55",
+    caption: "Approved, gate G2. The new staff come in through the lobby and take the lift to their floors.",
+    focus: HIRES,
+    stamp: "APR-3",
+    approvals: { "APR-3": { status: "approved" } },
+    agents: { ceo: { at: desk("ceo") }, ...all(HIRES, (s) => ({ status: "idle", at: desk(s) })) },
+    feed: [{ actor: "board", action: "approval.approved", entity: "APR-3", text: "Board approved 9 hires" }],
+  },
+  {
+    clock: "15:15",
+    caption:
+      "Five design tasks are ready, but at most three agents may run at once on the shared quota. The API contract goes first: Backend drafts it, Frontend reviews it, the Tech Lead approves. The Data Lead and Designer wait their turn.",
+    focus: ["tech-lead", "backend-engineer", "frontend-engineer", "data-lead", "ux-designer"],
+    agents: {
+      "tech-lead": { status: "running", task: "MIR-5", say: "ADR-001: data stays in ID" },
+      "backend-engineer": { status: "running", task: "MIR-5", say: "Drafting OpenAPI" },
+      "frontend-engineer": { status: "running", task: "MIR-5", say: "Reviewing contract" },
+      "data-lead": { say: "Queued" },
+      "ux-designer": { say: "Queued" },
+    },
+    issues: { "MIR-5": { title: "API contract and ADR-001", status: "in_progress", assignee: "backend-engineer" } },
     feed: [
-      { actor: "board", action: "approval.approved", entity: "APR-2", text: "Board approved 9 hires" },
-      { actor: "ceo", action: "agent.hired", text: "9 agents joined: Designer, Frontend, Backend, DevOps, Data Engineer, Analyst, Scientist, AI Engineer, Security" },
+      { actor: "tech-lead", action: "issue.created", entity: "MIR-5", text: "Tech Lead opened MIR-5: API contract first" },
+      { actor: "tech-lead", action: "policy", text: "3 runs active; Data Lead and Designer queued" },
     ],
   },
   {
-    clock: "10:10",
+    clock: "15:50",
     caption:
-      "The Delivery Manager drafts a timeline and starts the analysis. The System Analyst picks up MIR-2 and starts with the clinic's current booking process.",
-    focus: ["delivery-manager", "system-analyst"],
-    agents: {
-      "delivery-manager": { status: "running", say: "Timeline drafted" },
-      "system-analyst": { status: "running", task: "MIR-2", say: "How do patients book today?" },
-    },
-    issues: {
-      "MIR-2": { title: "Requirements and booking process", status: "in_progress", assignee: "system-analyst" },
-    },
-    feed: [
-      { actor: "delivery-manager", action: "issue.created", entity: "MIR-2", text: "Delivery Manager assigned MIR-2 to System Analyst" },
-      { actor: "system-analyst", action: "heartbeat.started", entity: "MIR-2", text: "System Analyst woke up for MIR-2", wake: "assignment" },
-    ],
-  },
-  {
-    clock: "11:30",
-    caption:
-      "Out come twelve numbered requirements, four use cases, and a to-be booking process in BPMN. Each requirement has acceptance criteria that QA will test against later.",
-    focus: ["system-analyst", "ux-designer"],
-    agents: {
-      "delivery-manager": { status: "idle" },
-      "system-analyst": "clear",
-      "ux-designer": { status: "running", task: "MIR-3", say: "Sketching the booking flow" },
-    },
-    issues: {
-      "MIR-2": { status: "done" },
-      "MIR-3": { title: "Booking flow and wireframes", status: "in_progress", assignee: "ux-designer" },
-    },
-    feed: [
-      { actor: "system-analyst", action: "issue.updated", entity: "MIR-2", text: "System Analyst moved MIR-2 to done (REQ-001 to REQ-012, UC-001 to UC-004)" },
-      { actor: "system-analyst", action: "handoff", entity: "MIR-3", text: "System Analyst handed off to UI/UX Designer" },
-    ],
-  },
-  {
-    clock: "13:10",
-    caption:
-      "The wireframes include the empty, loading, and error states as well as the normal flow. The Tech Lead reads them alongside the requirements and records the stack choice as ADR-001.",
-    focus: ["ux-designer", "tech-lead"],
-    agents: {
-      "system-analyst": { status: "idle" },
-      "ux-designer": { status: "idle", task: undefined },
-      "tech-lead": { status: "running", task: "MIR-4", say: "Writing ADR-001" },
-    },
-    issues: {
-      "MIR-3": { status: "done" },
-      "MIR-4": { title: "Architecture and task breakdown", status: "in_progress", assignee: "tech-lead" },
-    },
-    feed: [
-      { actor: "ux-designer", action: "issue.updated", entity: "MIR-3", text: "UI/UX Designer moved MIR-3 to done" },
-      { actor: "tech-lead", action: "heartbeat.started", entity: "MIR-4", text: "Tech Lead woke up for MIR-4", wake: "assignment" },
-    ],
-  },
-  {
-    clock: "13:40",
-    caption:
-      "The Tech Lead splits the work into one task per pull request, each linked to its requirement and to ADR-001. Five agents wake at once because each was assigned something.",
-    focus: ["frontend-engineer", "backend-engineer", "data-engineer", "ai-engineer", "devops-engineer"],
+      "The contract is merged, so implementation can start without the two sides drifting apart. The Data Lead now assigns the appointments pipeline.",
+    focus: ["frontend-engineer", "backend-engineer", "data-engineer"],
     agents: {
       "tech-lead": { status: "idle", task: undefined },
-      "frontend-engineer": { status: "running", task: "MIR-5", say: "Booking screens" },
-      "backend-engineer": { status: "running", task: "MIR-6", say: "Booking API" },
-      "data-engineer": { status: "running", task: "MIR-7", say: "Appointments pipeline" },
-      "ai-engineer": { status: "running", task: "MIR-8", say: "Eval set first" },
-      "devops-engineer": { status: "running", task: "MIR-9", say: "Preview per PR" },
+      "frontend-engineer": { task: "MIR-6", say: "Booking screens" },
+      "backend-engineer": { task: "MIR-7", say: "Booking API" },
+      "data-engineer": { status: "running", task: "MIR-8", say: "Appointments table" },
     },
     issues: {
-      "MIR-4": { status: "done" },
-      "MIR-5": { title: "Booking screens", status: "in_progress", assignee: "frontend-engineer" },
-      "MIR-6": { title: "Booking API", status: "in_progress", assignee: "backend-engineer" },
-      "MIR-7": { title: "Appointments pipeline", status: "in_progress", assignee: "data-engineer" },
-      "MIR-8": { title: "FAQ assistant", status: "in_progress", assignee: "ai-engineer" },
-      "MIR-9": { title: "CI and preview deployments", status: "in_progress", assignee: "devops-engineer" },
+      "MIR-5": { status: "done" },
+      "MIR-6": { title: "Booking screens", status: "in_progress", assignee: "frontend-engineer" },
+      "MIR-7": { title: "Booking API", status: "in_progress", assignee: "backend-engineer" },
+      "MIR-8": { title: "Appointments pipeline", status: "in_progress", assignee: "data-engineer" },
     },
     feed: [
-      { actor: "tech-lead", action: "issue.created", entity: "MIR-5", text: "Tech Lead created MIR-5 to MIR-9 and assigned them" },
-      { actor: "frontend-engineer", action: "heartbeat.started", text: "5 agents woke up for their tasks", wake: "assignment" },
+      { actor: "backend-engineer", action: "notify", entity: "MIR-5", text: "Backend Engineer to Frontend Engineer: contract merged" },
+      { actor: "data-lead", action: "issue.created", entity: "MIR-8", text: "Data Lead assigned MIR-8 to Data Engineer" },
     ],
   },
   {
-    clock: "15:20",
-    caption:
-      "The Data Engineer publishes a data contract for the appointments table. With it, the analyst and the data scientist can start without asking what each column means.",
-    focus: ["data-engineer", "data-analyst", "data-scientist"],
-    agents: {
-      "data-engineer": { status: "idle", task: undefined, say: "Contract published" },
-      "data-analyst": { status: "running", task: "MIR-10", say: "Defining no-show rate" },
-      "data-scientist": { status: "running", task: "MIR-11", say: "Baseline first" },
-    },
-    issues: {
-      "MIR-7": { status: "done" },
-      "MIR-10": { title: "No-show dashboard", status: "in_progress", assignee: "data-analyst" },
-      "MIR-11": { title: "No-show prediction experiment", status: "in_progress", assignee: "data-scientist" },
-    },
-    feed: [
-      { actor: "data-engineer", action: "issue.updated", entity: "MIR-7", text: "Data Engineer moved MIR-7 to done (data contract: appointments)" },
-      { actor: "data-analyst", action: "heartbeat.started", entity: "MIR-10", text: "Data Analyst and Data Scientist woke up", wake: "assignment" },
-    ],
-  },
-  {
-    clock: "16:05",
-    caption:
-      "The booking API goes to review. QA reports to the CEO, not to the Tech Lead, so the people checking the work don't answer to the people who built it.",
-    focus: ["backend-engineer", "qa-engineer"],
-    agents: {
-      "backend-engineer": { status: "idle" },
-      "qa-engineer": { status: "running", task: "MIR-6", say: "Trying to break it" },
-      "devops-engineer": { status: "idle", task: undefined },
-    },
-    issues: { "MIR-6": { status: "in_review" }, "MIR-9": { status: "done" } },
-    feed: [
-      { actor: "backend-engineer", action: "issue.updated", entity: "MIR-6", text: "Backend Engineer moved MIR-6 to in review" },
-      { actor: "qa-engineer", action: "heartbeat.started", entity: "MIR-6", text: "QA Engineer picked up MIR-6", wake: "assignment" },
-      { actor: "devops-engineer", action: "issue.updated", entity: "MIR-9", text: "DevOps Engineer moved MIR-9 to done" },
-    ],
-  },
-  {
-    clock: "16:40",
-    caption:
-      "QA finds a real bug: two patients can book the same 10:00 slot. The report lists the steps to reproduce it, and the task goes back to the Backend Engineer. QA doesn't fix it.",
+    clock: "16:30",
+    caption: "QA runs the booking API and finds the bug REQ-004 was written for: two patients can book the same 10:00 slot. Round one goes back to Backend.",
     focus: ["qa-engineer", "backend-engineer"],
     agents: {
-      "qa-engineer": { at: at("backend-engineer", 52), say: "Same slot, two patients" },
+      "qa-engineer": { status: "running", task: "MIR-7", at: near("backend-engineer"), say: "Same slot, two patients" },
       "backend-engineer": { status: "running" },
     },
-    issues: { "MIR-6": { status: "blocked" } },
+    issues: { "MIR-7": { status: "blocked" } },
+    feed: [{ actor: "qa-engineer", action: "issue.updated", entity: "MIR-7", text: "QA Engineer requested changes on MIR-7 (round 1): double booking" }],
+  },
+  {
+    clock: "16:55",
+    caption:
+      "The fix fails again under parallel requests. Two rejected rounds is the limit, so instead of a third try the task goes to the Tech Lead, who splits it: lock the slot first, then confirm.",
+    focus: ["qa-engineer", "tech-lead", "backend-engineer"],
+    agents: {
+      "qa-engineer": { say: "Round 2: still fails" },
+      "tech-lead": { status: "running", at: near("backend-engineer", -44), say: "Split it: lock, then confirm" },
+    },
     feed: [
-      { actor: "qa-engineer", action: "issue.updated", entity: "MIR-6", text: "QA Engineer requested changes on MIR-6: double booking" },
+      { actor: "qa-engineer", action: "issue.updated", entity: "MIR-7", text: "QA Engineer rejected MIR-7 again (round 2) and escalated" },
+      { actor: "tech-lead", action: "decision", entity: "MIR-7", text: "Tech Lead split MIR-7 into slot locking and confirmation" },
     ],
   },
   {
-    clock: "17:15",
-    caption:
-      "The fix arrives with a test that fails without it. QA runs everything again and passes the task.",
+    clock: "17:20",
+    caption: "With the smaller task, the fix lands with a test that fails without it. QA passes it.",
     focus: ["qa-engineer", "backend-engineer"],
     agents: {
       "qa-engineer": { status: "idle", at: desk("qa-engineer"), task: undefined, say: "Passed" },
+      "tech-lead": { status: "idle", at: desk("tech-lead") },
       "backend-engineer": { status: "idle", task: undefined },
       "frontend-engineer": { status: "idle", task: undefined },
+      "data-engineer": { status: "idle", task: undefined },
     },
-    issues: { "MIR-6": { status: "done" }, "MIR-5": { status: "done" } },
-    feed: [
-      { actor: "backend-engineer", action: "issue.updated", entity: "MIR-6", text: "Backend Engineer pushed a fix with a regression test" },
-      { actor: "qa-engineer", action: "issue.updated", entity: "MIR-6", text: "QA Engineer passed MIR-6 and MIR-5" },
-    ],
+    issues: { "MIR-7": { status: "done" }, "MIR-6": { status: "done" }, "MIR-8": { status: "done" } },
+    feed: [{ actor: "qa-engineer", action: "issue.updated", entity: "MIR-7", text: "QA Engineer passed MIR-7, MIR-6 and MIR-8" }],
   },
   {
-    clock: "17:30",
+    clock: "17:35",
     caption:
-      "The FAQ assistant ships with a 40-question eval set. The Security Engineer threat-models it and finds that an uploaded clinic document could carry a prompt injection, so the assistant now treats retrieved text as plain data.",
+      "The FAQ assistant ships with a 40-question eval set. The Security Engineer threat-models it: a clinic document could carry a prompt injection, so retrieved text is now treated as plain data.",
     focus: ["ai-engineer", "security-engineer"],
     agents: {
-      "security-engineer": { status: "running", task: "MIR-8", say: "Prompt injection via docs" },
-      "ai-engineer": { status: "running", say: "Patched, eval rerun" },
+      "ai-engineer": { status: "running", task: "MIR-9", say: "Eval: 37/40" },
+      "security-engineer": { status: "running", task: "MIR-9", say: "Injection via docs" },
     },
-    issues: { "MIR-8": { status: "in_review" } },
-    feed: [
-      { actor: "security-engineer", action: "heartbeat.started", entity: "MIR-8", text: "Security Engineer woke up for MIR-8", wake: "on_demand" },
-      { actor: "security-engineer", action: "issue.updated", entity: "MIR-8", text: "Security Engineer filed one high finding on MIR-8" },
-    ],
+    issues: { "MIR-9": { title: "FAQ assistant", status: "in_review", assignee: "ai-engineer" } },
+    feed: [{ actor: "security-engineer", action: "issue.updated", entity: "MIR-9", text: "Security Engineer filed one high finding on MIR-9; fixed and re-evaluated" }],
   },
   {
-    clock: "17:45",
+    clock: "17:50",
     caption:
-      "The no-show model beats the baseline by a small margin, and the Data Scientist recommends a pilot before anyone relies on it. The dashboard shows the no-show rate with its definition one click away.",
-    focus: ["data-scientist", "data-analyst"],
+      "UAT on staging. The client walks through every Must scenario from the BRD and marks each one. All pass; the monthly report's wording is logged as a minor issue.",
+    focus: ["client", "qa-engineer", "delivery-manager"],
     agents: {
-      "data-scientist": { status: "idle", task: undefined, say: "Small gain, pilot only" },
-      "data-analyst": { status: "idle", task: undefined },
-      "security-engineer": { status: "idle", task: undefined },
       "ai-engineer": { status: "idle", task: undefined },
+      "security-engineer": { status: "idle", task: undefined },
+      client: { status: "running", at: near("qa-engineer"), say: "UAT-01 to 08: pass" },
+      "qa-engineer": { status: "running", say: "UAT sheet" },
+      "delivery-manager": { status: "running", say: "Recording results" },
     },
-    issues: { "MIR-10": { status: "done" }, "MIR-11": { status: "done" }, "MIR-8": { status: "done" } },
-    feed: [
-      { actor: "data-scientist", action: "issue.updated", entity: "MIR-11", text: "Data Scientist moved MIR-11 to done (pilot recommended)" },
-      { actor: "data-analyst", action: "issue.updated", entity: "MIR-10", text: "Data Analyst moved MIR-10 to done" },
-    ],
-  },
-  {
-    clock: "18:00",
-    caption:
-      "The Tech Lead reviews everything QA has passed and recommends a merge. Only the board can merge to main.",
-    focus: ["tech-lead"],
-    agents: { "tech-lead": { status: "idle", at: SPOTS.approval, say: "Ready to merge" } },
-    approvals: {
-      "APR-3": { type: "request_board_approval", title: "Merge release 1 to main", status: "pending" },
-    },
-    feed: [
-      { actor: "tech-lead", action: "approval.created", entity: "APR-3", text: "Tech Lead asked the board to merge release 1" },
-    ],
+    issues: { "MIR-9": { status: "done" }, "MIR-10": { title: "UAT", status: "done", assignee: "qa-engineer" } },
+    feed: [{ actor: "client", action: "uat", entity: "MIR-10", text: "Client ran UAT: 8 of 8 Must scenarios passed" }],
   },
   {
     clock: "18:10",
-    caption:
-      "Stamped. DevOps deploys, and the Delivery Manager sends the board a one-page status report.",
+    caption: "The leads recommend the release. Gate G4 is the board's: it approves the merge, DevOps deploys, and the Delivery Manager writes the handover note and the BAST.",
     focus: ["devops-engineer", "delivery-manager"],
-    stamp: "APR-3",
-    approvals: { "APR-3": { status: "approved" } },
+    stamp: "APR-4",
+    approvals: { "APR-4": { type: "request_board_approval", title: "Release 1 and merge to main", status: "approved" } },
     agents: {
-      "tech-lead": { at: desk("tech-lead") },
-      "devops-engineer": { status: "running", say: "Deploying" },
-      "delivery-manager": { status: "running", say: "Status: on track" },
+      client: { status: "idle", at: SPOTS.offstage },
+      "qa-engineer": { status: "idle", task: undefined },
+      "devops-engineer": { status: "running", task: "MIR-11", say: "Deploying" },
+      "delivery-manager": { say: "BAST signed" },
     },
-    issues: { "MIR-1": { status: "done" } },
+    issues: { "MIR-11": { title: "Release and handover", status: "done", assignee: "delivery-manager" }, "MIR-1": { status: "done" } },
     feed: [
-      { actor: "board", action: "approval.approved", entity: "APR-3", text: "Board approved the merge" },
-      { actor: "devops-engineer", action: "deploy", text: "DevOps Engineer deployed release 1" },
-      { actor: "delivery-manager", action: "report", entity: "MIR-1", text: "Delivery Manager sent the status report" },
+      { actor: "board", action: "approval.approved", entity: "APR-4", text: "Board approved release 1" },
+      { actor: "delivery-manager", action: "handover", entity: "MIR-11", text: "Delivery Manager sent the handover note and BAST" },
     ],
   },
   {
     clock: "18:30",
     caption:
-      "Agents with nothing assigned go back to wandering and use no quota until the next task arrives. Every step of this day is a record Paperclip keeps: tasks, heartbeat runs, approvals, and the log on the right.",
+      "Done. Every step of this day is a record Paperclip keeps: the KAK task, the minutes, two documents, four approvals, one escalation, and the log on the right.",
     focus: [],
     agents: {
-      ceo: "clear",
+      ceo: { status: "idle", task: undefined },
+      "devops-engineer": { status: "idle", task: undefined },
       "delivery-manager": { status: "idle" },
-      ...all(ON_DEMAND, () => ({ status: "idle", at: SPOTS.offstage })),
+      ...all(HIRES, () => ({ status: "idle", at: SPOTS.offstage })),
     },
-    feed: [{ actor: "board", action: "closed", text: "On-demand staff went home. Core staff stay idle until the next task" }],
+    feed: [{ actor: "board", action: "closed", text: "On-demand staff went home; core staff wait for the next KAK" }],
   },
 ];

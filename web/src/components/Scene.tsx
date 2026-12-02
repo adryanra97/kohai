@@ -277,11 +277,11 @@ function DataFloor() {
         <rect x={180} y={20} width={64} height={38} rx={2} fill="#1b2034" />
         <path d="M186,50 L200,40 L214,45 L228,31 L238,35" stroke="var(--team-data-ai)" strokeWidth={2} fill="none" />
       </OnBackWall>
-      <Box f={f} x={680} z={22} w={26} d={18} h={70} top="#2b3150" front="#1b2034" side="#141828" />
+      <Box f={f} x={712} z={22} w={24} d={18} h={70} top="#2b3150" front="#1b2034" side="#141828" />
       {[0, 1, 2, 3, 4].map((i) => (
         <g key={i}>
-          <polygon points={pts([project(f, 683, 22, 8 + i * 12), project(f, 703, 22, 8 + i * 12), project(f, 703, 22, 16 + i * 12), project(f, 683, 22, 16 + i * 12)])} fill="#2b3150" />
-          <circle cx={project(f, 699, 22)[0]} cy={project(f, 699, 22, 12 + i * 12)[1]} r={1.5} fill={i % 2 ? "var(--matcha)" : "var(--andon)"} />
+          <polygon points={pts([project(f, 715, 22, 8 + i * 12), project(f, 733, 22, 8 + i * 12), project(f, 733, 22, 16 + i * 12), project(f, 715, 22, 16 + i * 12)])} fill="#2b3150" />
+          <circle cx={project(f, 730, 22)[0]} cy={project(f, 730, 22, 12 + i * 12)[1]} r={1.5} fill={i % 2 ? "var(--matcha)" : "var(--andon)"} />
         </g>
       ))}
     </g>

@@ -1,6 +1,11 @@
 # Paperclip-only settings for the Mirai K.K. package.
 # The markdown files stay readable without this file; Paperclip reads it on import.
 # No secret values belong here. A live instance supplies credentials itself.
+#
+# Every agent runs at most one heartbeat at a time and only wakes on demand.
+# The company-wide cap of three concurrent runs, the 15-minute run limit and the
+# daily request budgets are policy in skills/mirai-conventions; enforce them on
+# the instance where it supports it.
 schema: paperclip/v1
 
 agents:
@@ -19,14 +24,21 @@ agents:
       canCreateAgents: true
       canCreateSkills: false
 
-  delivery-manager:
+  business-analyst:
     role: pm
-    capabilities: Tracks timeline and risks, writes status reports.
+    capabilities: Prepares the kickoff, takes the minutes, writes the BRD, tracks open questions.
     adapter: *gemini
     runtime: *asleep
     permissions: &no-create
       canCreateAgents: false
       canCreateSkills: false
+
+  delivery-manager:
+    role: pm
+    capabilities: Tracks timeline and risks, writes status reports.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
 
   system-analyst:
     role: pm
@@ -70,6 +82,13 @@ agents:
     runtime: *asleep
     permissions: *no-create
 
+  data-lead:
+    role: general
+    capabilities: Designs data and AI work, assigns it, reviews it.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
+
   data-engineer:
     role: engineer
     capabilities: Builds pipelines and schemas, owns data contracts.
@@ -108,6 +127,13 @@ agents:
   security-engineer:
     role: security
     capabilities: Threat-models features and reports security findings.
+    adapter: *gemini
+    runtime: *asleep
+    permissions: *no-create
+
+  client:
+    role: general
+    capabilities: Simulated client persona. Answers only from the KAK; never invents requirements.
     adapter: *gemini
     runtime: *asleep
     permissions: *no-create

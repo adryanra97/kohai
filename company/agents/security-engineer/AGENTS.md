@@ -12,6 +12,7 @@ metadata:
     nameJa: セキュリティ
     floor: 5F
     team: quality
+    dailyRequests: 30
     staffing: on-demand
     artifacts:
       - Threat model per feature

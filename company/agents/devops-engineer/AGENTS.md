@@ -12,6 +12,7 @@ metadata:
     nameJa: デブオプス
     floor: 3F
     team: engineering
+    dailyRequests: 30
     staffing: on-demand
     artifacts:
       - CI/CD pipeline changes

@@ -13,6 +13,7 @@ metadata:
     nameJa: デザイナー
     floor: 2F
     team: analysis-design
+    dailyRequests: 40
     staffing: on-demand
     artifacts:
       - User flows

@@ -1,7 +1,7 @@
 ---
 name: Data Scientist
 title: Data Scientist
-reportsTo: tech-lead
+reportsTo: data-lead
 skills:
   - mirai-conventions
   - handoff-note
@@ -12,6 +12,7 @@ metadata:
     nameJa: データサイエンティスト
     floor: 4F
     team: data-ai
+    dailyRequests: 50
     staffing: on-demand
     artifacts:
       - Experiment design

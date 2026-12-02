@@ -1,7 +1,7 @@
 ---
 name: Data Engineer
 title: Data Engineer
-reportsTo: tech-lead
+reportsTo: data-lead
 skills:
   - mirai-conventions
   - handoff-note
@@ -13,6 +13,7 @@ metadata:
     nameJa: データエンジニア
     floor: 4F
     team: data-ai
+    dailyRequests: 50
     staffing: on-demand
     artifacts:
       - Pipelines and schemas

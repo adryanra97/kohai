@@ -79,8 +79,12 @@ function AgentCard({
       : s.status === "pending_approval"
         ? "Waiting for the board to approve the hire"
         : s.status === "absent"
-          ? "Not hired yet. The CEO proposes this role when a project needs it."
-          : "Idle. Wakes up when work is assigned.";
+          ? agent.staffing === "simulated"
+            ? "Simulated client, not in the office. Comes in for the kickoff and UAT."
+            : "Not hired yet. The CEO proposes this role when a project needs it."
+          : agent.staffing === "simulated"
+            ? "Simulated client. Answers only from the KAK."
+            : "Idle. Wakes up when work is assigned.";
   return (
     <article className="idcard" aria-labelledby="card-name">
       <header>
@@ -113,7 +117,7 @@ function AgentCard({
           )}
         </dd>
         <dt>Staffing</dt>
-        <dd>{agent.staffing === "core" ? "Core, hired at start" : "On demand, hired per project"}</dd>
+        <dd>{agent.staffing === "core" ? "Core, hired at start" : agent.staffing === "simulated" ? "Simulated persona, not staff" : "On demand, hired per project"}</dd>
         <dt>Runtime</dt>
         <dd>Gemini CLI, timer heartbeat off</dd>
       </dl>
@@ -254,7 +258,7 @@ function Org({ onAgent }: { onAgent: (slug: string) => void }) {
         {kids.map((a) => (
           <li key={a.slug}>
             <button onClick={() => onAgent(a.slug)}>{a.name}</button>
-            <span className="muted">{a.staffing === "core" ? "core" : "on demand"}</span>
+            <span className="muted">{a.staffing === "core" ? "core" : a.staffing === "simulated" ? "simulated" : "on demand"}</span>
             {branch(a.slug)}
           </li>
         ))}

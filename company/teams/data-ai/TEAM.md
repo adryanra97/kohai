@@ -2,7 +2,7 @@
 name: Data & AI
 description: Data pipelines, metrics, models, and language-model features.
 slug: data-ai
-manager: ../../agents/tech-lead/AGENTS.md
+manager: ../../agents/data-lead/AGENTS.md
 includes:
   - ../../agents/data-engineer/AGENTS.md
   - ../../agents/data-analyst/AGENTS.md

@@ -9,6 +9,7 @@ const STATE_TEXT: Record<string, string> = {
   idle: "idle",
   pending_approval: "awaiting hire",
   absent: "not hired",
+  simulated: "simulated",
 };
 
 export function Sidebar({
@@ -32,7 +33,7 @@ export function Sidebar({
         </div>
       </div>
       <div className="roster">
-        {INDOOR.filter((f) => f !== "1F").map((floor) => {
+        {INDOOR.filter((f) => company.agents.some((a) => a.floor === f)).map((floor) => {
           const people = company.agents.filter((a) => a.floor === floor);
           return (
             <section key={floor} aria-labelledby={`floor-${floor}`}>
