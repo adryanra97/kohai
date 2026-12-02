@@ -371,3 +371,22 @@ button {
   .scene { height: auto; }
   .progress { margin-left: 0; width: 100%; }
 }
+
+/* ---------- 3D lab ---------- */
+.lab-page { height: 100dvh; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 40%, #2b3150 0%, var(--yoru) 70%); }
+.lab-page header { padding: 18px 24px 0; }
+.lab-page h1 { margin: 0; font-size: var(--t-xl); }
+.lab-page p { margin: 2px 0 0; color: var(--fog); font-size: var(--t-sm); }
+.lab { flex: 1; min-height: 0; }
+.bubble3d {
+  white-space: nowrap;
+  background: #fffaf0;
+  color: var(--yoru);
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #2a2238;
+  box-shadow: 0 2px 0 #2a2238;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
