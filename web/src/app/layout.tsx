@@ -4,6 +4,7 @@ import "@fontsource/zen-maru-gothic/500.css";
 import "@fontsource/zen-maru-gothic/700.css";
 import "@fontsource/m-plus-1-code/400.css";
 import "./globals.css";
+import "@/components/three/office3d.css";
 
 export const metadata: Metadata = {
   title: "Kohai: an office of AI agents",

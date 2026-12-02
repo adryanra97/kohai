@@ -1,0 +1,48 @@
+{
+  "name": "@adryanra97/paperclip-plugin-kohai",
+  "version": "0.1.0",
+  "description": "Kohai for Paperclip: watch your company's agents work in a 3D Japanese office, driven by live Paperclip events.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "Adryan Rizky Alviano",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/adryanra97/kohai.git",
+    "directory": "paperclip-plugin"
+  },
+  "paperclipPlugin": {
+    "manifest": "./dist/manifest.js",
+    "worker": "./dist/worker.js",
+    "ui": "./dist/ui/"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@paperclipai/plugin-sdk": "2026.1117.0",
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.25.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

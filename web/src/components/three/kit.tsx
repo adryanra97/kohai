@@ -8,8 +8,13 @@ import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { CarriedBox, PaperTray, TeaCart } from "./JapaneseProps";
 
-export const F = (name: string) => `/models/furniture/${name}.glb`;
-export const C = (name: string) => `/models/characters/character-${name}.glb`;
+/**
+ * Where the Kenney models are served from. The site serves them at /models;
+ * the Paperclip plugin sets globalThis.__KOHAI_ASSET_BASE__ to its own UI folder.
+ */
+const assetBase = () => ((globalThis as { __KOHAI_ASSET_BASE__?: string }).__KOHAI_ASSET_BASE__ ?? "");
+export const F = (name: string) => `${assetBase()}/models/furniture/${name}.glb`;
+export const C = (name: string) => `${assetBase()}/models/characters/character-${name}.glb`;
 export const FLOOR_Y = 0.05; // Kenney floor tiles are 5 cm thick
 
 /* ---------- Kenney props with house colours ---------- */

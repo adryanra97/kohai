@@ -12,14 +12,22 @@ merged pull request.
 
 ```text
 kohai/
-├── company/   Mirai K.K. as an Agent Companies package (agents, teams, skills)
-└── web/       the Kohai site (Next.js)
+├── company/           Mirai K.K. as an Agent Companies package (agents, teams, skills)
+├── paperclip-plugin/  the 3D office as a Paperclip plugin, driven by live events
+├── docs/              design review notes
+└── web/               the Kohai site (Next.js), a scripted demo of one engagement
 ```
 
 `company/` is the single source of truth: seventeen agents, thirty-four skills,
 an engagement lifecycle with board gates, and an evaluation engagement in
-`company/evals/`. A review of the design is in `docs/agentic-review.md`. The site reads its agents and skills
-from there, and the same folder can be imported into a Paperclip instance.
+`company/evals/`. A review of the design is in `docs/agentic-review.md`. The
+site reads its agents and skills from there, and the same folder can be imported
+into a Paperclip instance.
+
+The site plays one scripted engagement so it can run on Vercel without a
+backend. `paperclip-plugin/` draws the same office from a live instance instead;
+it was written on 2 December 2026 and has not been run on an instance yet (see
+its README).
 Start with the [company handbook](company/README.md).
 
 ## Run it locally

@@ -1,0 +1,18 @@
+/* Plugin page chrome. Colours fall back to Kohai's own when the host has none. */
+.kohai-page { --andon: #f3b54a; --andon-soft: #f3b54a33; --washi: #ece6d8; --yoru: #161a2b; --fog: #9ba1b8; --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  display: flex; flex-direction: column; gap: 10px; min-height: 70vh; }
+.kohai-bar { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.kohai-live { font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid currentColor; opacity: 0.7; }
+.kohai-live.on { color: #2e9b62; opacity: 1; }
+.kohai-views { display: flex; gap: 6px; flex-wrap: wrap; }
+.kohai-views button { padding: 3px 12px; border-radius: 999px; border: 1px solid #ccc4; background: transparent; color: inherit; cursor: pointer; }
+.kohai-views button[aria-pressed="true"] { background: var(--washi); color: var(--yoru); }
+.kohai-stage { position: relative; height: 64vh; min-height: 420px; border-radius: 12px; overflow: hidden; display: flex;
+  background: linear-gradient(#3e6aa3, #b9d0dc); }
+.kohai-card { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px;
+  background: #fffaf0; color: #2a2238; border: 1.5px solid #2a2238; border-radius: 10px; font-size: 13px; }
+.kohai-card button { margin-top: 6px; align-self: flex-start; font-size: 12px; }
+.kohai-feed { list-style: none; margin: 0; padding: 0; font-size: 13px; display: grid; gap: 4px; }
+.kohai-feed time { font-variant-numeric: tabular-nums; opacity: 0.6; margin-right: 6px; }
+.kohai-widget ul { margin: 6px 0 0; padding-left: 18px; }
+.kohai-note { opacity: 0.75; }
