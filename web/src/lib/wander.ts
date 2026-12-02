@@ -24,7 +24,11 @@ function pick(slug: string): { place: Place; stay: number } {
     const [lo, hi] = ROAM.RF!;
     return { place: { floor: "RF", x: Math.round(lo + Math.random() * (hi - lo)), z: 6 + Math.round(Math.random() * 8) }, stay: 9000 };
   }
-  if (r < 0.25) return { place: home, stay: 5000 };
+  if (r < 0.18) {
+    // Borrow a book from the skill library in the lobby.
+    return { place: { floor: "1F", x: 300 + Math.round(Math.random() * 300), z: 4 + Math.round(Math.random() * 6) }, stay: 8000 };
+  }
+  if (r < 0.3) return { place: home, stay: 5000 };
   const [lo, hi] = ROAM[home.floor]!;
   return {
     place: { floor: home.floor, x: Math.round(lo + Math.random() * (hi - lo)), z: 3 + Math.round(Math.random() * 9) },

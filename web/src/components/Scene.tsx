@@ -41,7 +41,7 @@ function mix(a: string, b: string, t: number) {
   const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
   return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * t)).join(",")})`;
 }
-function skyAt(clock: string): [string, string] {
+export function skyAt(clock: string): [string, string] {
   const [h, m] = clock.split(":").map(Number);
   const t = h + m / 60;
   if (t <= SKY[0][0]) return [SKY[0][1], SKY[0][2]];
@@ -524,9 +524,11 @@ export function Scene({
   reducedMotion,
   onSelectAgent,
   onSelectShelf,
+  onSelectFloor,
 }: {
   world: World;
   places: Record<string, Place>;
+  onSelectFloor: (f: FloorId) => void;
   selected: string | null;
   reducedMotion: boolean;
   onSelectAgent: (slug: string) => void;
@@ -576,6 +578,20 @@ export function Scene({
         {[...INDOOR].reverse().map((f) => (
           <Room key={f} f={f} active={active.has(f)} />
         ))}
+        {INDOOR.map((f) => (
+          <rect
+            key={`hit-${f}`}
+            x={BUILDING_X - 134}
+            y={floorTop(f) - BACK_DY}
+            width={BUILDING_W + 134 + BACK_DX}
+            height={groundY(f) - floorTop(f) + BACK_DY}
+            fill="transparent"
+            style={{ cursor: "zoom-in" }}
+            onClick={() => onSelectFloor(f)}
+          >
+            <title>{`Open ${f} ${FLOOR_NAMES[f]}`}</title>
+          </rect>
+        ))}
         <Executive approvedCount={approvedCount} stamp={world.stamp} />
         <Quality />
         <DataFloor />
@@ -590,7 +606,23 @@ export function Scene({
         <Shaft activeFloors={active} />
         <rect x={BUILDING_X - 134} y={ROOF_H - 10} width={116} height={floorTop("GF") - ROOF_H + 10} rx={4} fill="#1b2034" aria-hidden="true" />
         {INDOOR.map((f) => (
-          <FloorTag key={f} f={f} />
+          <g
+            key={f}
+            role="button"
+            tabIndex={0}
+            aria-label={`Open ${f} ${FLOOR_NAMES[f]}`}
+            style={{ cursor: "zoom-in" }}
+            onClick={() => onSelectFloor(f)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSelectFloor(f);
+              }
+            }}
+          >
+            <rect x={BUILDING_X - 130} y={floorTop(f) + 6} width={108} height={70} fill="transparent" />
+            <FloorTag f={f} />
+          </g>
         ))}
         {people.map((a) => (
           <AgentSprite

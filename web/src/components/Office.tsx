@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SHELVES } from "@/lib/company";
+import { SHELVES, type FloorId } from "@/lib/company";
+import { FLOOR_NAMES, INDOOR } from "@/lib/layout";
 import { STORY } from "@/lib/story";
 import { usePlaces } from "@/lib/wander";
 import { worldAt } from "@/lib/world";
 import { Panel, type Tab } from "./Panel";
-import { Scene } from "./Scene";
+import { FloorView } from "./FloorView";
+import { Scene, skyAt } from "./Scene";
 import { Sidebar } from "./Sidebar";
 
 const STEP_MS = 5200;
@@ -35,6 +37,25 @@ export function Office() {
 
   const world = useMemo(() => worldAt(STORY, step), [step]);
   const places = usePlaces(world, !reducedMotion);
+  const [view, setView] = useState<FloorId | "building">("building");
+  const [follow, setFollow] = useState(true);
+
+  // In story mode the camera follows the floor where the action is.
+  useEffect(() => {
+    if (!follow || mode !== "story") return;
+    if (step < 0) {
+      setView("building");
+      return;
+    }
+    const floors = new Set(world.focus.map((s) => world.agents[s].at.floor));
+    const only = [...floors][0];
+    setView(floors.size === 1 && INDOOR.includes(only) ? only : "building");
+  }, [world, follow, mode, step]);
+
+  const pickView = useCallback((v: FloorId | "building") => {
+    setFollow(false);
+    setView(v);
+  }, []);
   const last = STORY.length - 1;
 
   useEffect(() => {
@@ -104,15 +125,45 @@ export function Office() {
           </div>
         </div>
 
+        <div className="viewbar" role="group" aria-label="View">
+          <button aria-pressed={view === "building"} onClick={() => pickView("building")}>
+            Whole building
+          </button>
+          {INDOOR.map((f) => (
+            <button key={f} aria-pressed={view === f} onClick={() => pickView(f)} title={FLOOR_NAMES[f]}>
+              {f}
+            </button>
+          ))}
+          <span className="viewname">
+            {view === "building" ? "Select a floor to step inside" : FLOOR_NAMES[view]}
+            {mode === "story" && follow ? ", camera follows the story" : ""}
+          </span>
+        </div>
+
         <div className="scene-wrap">
-          <Scene
-            world={world}
-            places={places}
-            selected={selected}
-            reducedMotion={reducedMotion}
-            onSelectAgent={selectAgent}
-            onSelectShelf={selectShelf}
-          />
+          {view === "building" ? (
+            <Scene
+              world={world}
+              places={places}
+              selected={selected}
+              reducedMotion={reducedMotion}
+              onSelectAgent={selectAgent}
+              onSelectShelf={selectShelf}
+              onSelectFloor={pickView}
+            />
+          ) : (
+            <FloorView
+              key={view}
+              floor={view}
+              world={world}
+              places={places}
+              sky={skyAt(world.clock)}
+              selected={selected}
+              reducedMotion={reducedMotion}
+              onSelectAgent={selectAgent}
+              onSelectShelf={selectShelf}
+            />
+          )}
         </div>
 
         <div className="storybar">
@@ -144,6 +195,7 @@ export function Office() {
               className="btn"
               onClick={() => {
                 setMode("story");
+                setFollow(true);
                 setStep((s) => Math.max(-1, s - 1));
               }}
               disabled={step < 0}
@@ -154,6 +206,7 @@ export function Office() {
               className="btn primary"
               onClick={() => {
                 setMode("story");
+                setFollow(true);
                 if (step >= last) {
                   setStep(-1);
                   setPlaying(true);
@@ -166,6 +219,7 @@ export function Office() {
               className="btn"
               onClick={() => {
                 setMode("story");
+                setFollow(true);
                 setStep((s) => Math.min(last, s + 1));
               }}
               disabled={step >= last}
