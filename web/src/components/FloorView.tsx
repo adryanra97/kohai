@@ -21,7 +21,7 @@ import {
 } from "@/lib/iso";
 import { FLOOR_NAMES, type Place } from "@/lib/layout";
 import type { AgentState, World } from "@/lib/world";
-import { ChibiFigure, Overhead, statusText } from "./Chibi";
+import { ChibiFigure, Overhead, hash, statusText } from "./Chibi";
 
 type Pt = [number, number];
 const pts = (p: Pt[]) => p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
@@ -54,7 +54,7 @@ function IsoBox({
 }) {
   const t = h + lift;
   return (
-    <g opacity={opacity} aria-hidden="true">
+    <g opacity={opacity} aria-hidden="true" stroke="#2a2238" strokeOpacity={0.45} strokeWidth={0.9} strokeLinejoin="round">
       <polygon points={pts([iso(gx, gy + d, lift), iso(gx + w, gy + d, lift), iso(gx + w, gy + d, t), iso(gx, gy + d, t)])} fill={c.left} />
       <polygon points={pts([iso(gx + w, gy, lift), iso(gx + w, gy + d, lift), iso(gx + w, gy + d, t), iso(gx + w, gy, t)])} fill={c.right} />
       <polygon points={pts([iso(gx, gy, t), iso(gx + w, gy, t), iso(gx + w, gy + d, t), iso(gx, gy + d, t)])} fill={c.top} />
@@ -90,6 +90,173 @@ function Plant({ gx, gy, s = 1 }: { gx: number; gy: number; s?: number }) {
   );
 }
 
+
+/** Two small things on each desk, chosen by owner so every desk looks lived in. */
+function DeskProps({ slug, gx, gy, H }: { slug: string; gx: number; gy: number; H: number }) {
+  const h = hash(slug);
+  const props = [
+    // stack of papers
+    <g key="papers">
+      <IsoBox gx={gx + 0.2} gy={gy + 0.15} w={0.45} d={0.4} h={3} lift={H} c={PALE} />
+      <IsoBox gx={gx + 0.22} gy={gy + 0.17} w={0.43} d={0.38} h={3} lift={H + 3} c={{ top: "#fffaf0", left: "#e4ddd0", right: "#cfc6b4" }} />
+    </g>,
+    // cactus in a pot
+    <g key="cactus">
+      <IsoBox gx={gx + 0.25} gy={gy + 0.2} w={0.22} d={0.22} h={7} lift={H} c={{ top: "#d98a62", left: "#c4734f", right: "#a45f44" }} />
+      <IsoBox gx={gx + 0.29} gy={gy + 0.24} w={0.14} d={0.14} h={12} lift={H + 7} c={{ top: "#8fc98a", left: "#6fae6a", right: "#5a9455" }} />
+    </g>,
+    // tiny figurine
+    <g key="figure">
+      <IsoBox gx={gx + 0.3} gy={gy + 0.2} w={0.16} d={0.16} h={7} lift={H} c={{ top: "#f3b54a", left: "#d9952e", right: "#b87a22" }} />
+      <circle cx={iso(gx + 0.38, gy + 0.28, H + 11)[0]} cy={iso(gx + 0.38, gy + 0.28, H + 11)[1]} r={4} fill="#f6d2b4" stroke="#2a2238" strokeWidth={0.8} />
+    </g>,
+    // sticky notes on the monitor
+    <g key="sticky">
+      <polygon points={pts([iso(gx + 1.03, gy + 0.62, H + 21), iso(gx + 1.03, gy + 0.8, H + 21), iso(gx + 1.03, gy + 0.8, H + 27), iso(gx + 1.03, gy + 0.62, H + 27)])} fill="#f3d27a" />
+      <polygon points={pts([iso(gx + 1.03, gy + 0.3, H + 8), iso(gx + 1.03, gy + 0.46, H + 8), iso(gx + 1.03, gy + 0.46, H + 14), iso(gx + 1.03, gy + 0.3, H + 14)])} fill="#e57a96" />
+    </g>,
+  ];
+  return (
+    <>
+      {props[h % props.length]}
+      {props[(h >>> 4) % props.length] !== props[h % props.length] && props[(h >>> 4) % props.length]}
+    </>
+  );
+}
+
+/** Draw flat things (clocks, posters) on a back wall using ordinary 2D coordinates. */
+function WallPaint({ wall, at, h, children }: { wall: "A" | "B"; at: number; h: number; children: ReactNode }) {
+  const [x, y] = wall === "A" ? iso(at, 0, h) : iso(0, at, h);
+  const slope = wall === "A" ? 0.5 : -0.5;
+  return (
+    <g aria-hidden="true" transform={`matrix(1,${slope},0,1,${x},${y})`}>
+      {children}
+    </g>
+  );
+}
+
+function WallClock({ clock }: { clock: string }) {
+  const [hh, mm] = clock.split(":").map(Number);
+  const minA = (mm / 60) * 360;
+  const hourA = ((hh % 12) / 12) * 360 + mm / 2;
+  return (
+    <WallPaint wall="A" at={2.9} h={112}>
+      <circle r={15} fill="#fffaf0" stroke="#2a2238" strokeWidth={2} />
+      {[0, 90, 180, 270].map((a) => (
+        <rect key={a} x={-0.8} y={-13} width={1.6} height={3} fill="#2a2238" transform={`rotate(${a})`} />
+      ))}
+      <rect x={-1.2} y={-8} width={2.4} height={9} rx={1.2} fill="#2a2238" transform={`rotate(${hourA})`} />
+      <rect x={-0.8} y={-12} width={1.6} height={13} rx={0.8} fill="var(--shu)" transform={`rotate(${minA})`} />
+      <circle r={1.6} fill="#2a2238" />
+    </WallPaint>
+  );
+}
+
+const POSTERS: Partial<Record<FloorId, { text: string; colour: string }>> = {
+  "6F": { text: "がんばろう", colour: "#f3b54a" },
+  "5F": { text: "品質第一", colour: "#9b7fd0" },
+  "4F": { text: "データ", colour: "#5fb3a8" },
+  "3F": { text: "一歩ずつ", colour: "#6f8fe0" },
+  "2F": { text: "なぜ？", colour: "#e0906f" },
+};
+
+function Poster({ f }: { f: FloorId }) {
+  const p = POSTERS[f];
+  if (!p) return null;
+  return (
+    <WallPaint wall="B" at={3.9} h={142}>
+      <rect x={-22} y={0} width={44} height={56} rx={2} fill="#fffaf0" stroke="#2a2238" strokeWidth={1.5} />
+      <rect x={-18} y={4} width={36} height={32} fill={p.colour} />
+      <circle cx={6} cy={14} r={6} fill="#fffaf0" opacity={0.85} />
+      <path d="M-18,36 L-6,22 L2,30 L10,20 L18,36 Z" fill="#2a2238" opacity={0.35} />
+      <text x={0} y={49} textAnchor="middle" fontSize={8} fill="#2a2238">
+        {p.text}
+      </text>
+    </WallPaint>
+  );
+}
+
+/** Mochi, the office cat. Wanders the front of whichever floor you look at. */
+function OfficeCat({ reducedMotion }: { reducedMotion: boolean }) {
+  const ref = useRef<SVGGElement>(null);
+  const [walking, setWalking] = useState(false);
+  const [facing, setFacing] = useState<1 | -1>(1);
+  const [meow, setMeow] = useState(false);
+  const at = useRef<Cell>({ gx: 11.5, gy: 7.8 });
+
+  useLayoutEffect(() => {
+    const [x, y] = iso(at.current.gx, at.current.gy);
+    if (ref.current) ref.current.style.transform = `translate(${x}px, ${y}px)`;
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    let timer = 0;
+    let anim: Animation | null = null;
+    const hop = () => {
+      const el = ref.current;
+      if (!el) return;
+      const to = { gx: 1.5 + Math.random() * 11, gy: GD - 0.6 - Math.random() * 1.6 };
+      const [ax, ay] = iso(at.current.gx, at.current.gy);
+      const [bx, by] = iso(to.gx, to.gy);
+      setFacing(bx > ax ? 1 : -1);
+      setWalking(true);
+      const dist = Math.hypot(bx - ax, by - ay);
+      anim = el.animate(
+        [{ transform: `translate(${ax}px, ${ay}px)` }, { transform: `translate(${bx}px, ${by}px)` }],
+        { duration: Math.max(600, dist * 14), easing: "ease-in-out", fill: "forwards" },
+      );
+      anim.onfinish = () => {
+        el.style.transform = `translate(${bx}px, ${by}px)`;
+        anim?.cancel();
+        at.current = to;
+        setWalking(false);
+        if (Math.random() < 0.35) {
+          setMeow(true);
+          window.setTimeout(() => setMeow(false), 1600);
+        }
+        timer = window.setTimeout(hop, 2500 + Math.random() * 4000);
+      };
+    };
+    timer = window.setTimeout(hop, 1500);
+    return () => {
+      window.clearTimeout(timer);
+      anim?.cancel();
+    };
+  }, [reducedMotion]);
+
+  return (
+    <g ref={ref} className={`cat${walking ? " walking" : ""}`}>
+      <title>Mochi, the office cat</title>
+      <g transform={`scale(${facing * 1.6},1.6)`}>
+        <ellipse cx={0} cy={0} rx={10} ry={2.5} fill="#000" opacity={0.2} />
+        <g className="catbody" stroke="#2a2238" strokeWidth={1} strokeLinejoin="round">
+          <path className="tail" d="M-9,-8 C-16,-10 -17,-20 -12,-24" fill="none" stroke="#2a2238" strokeWidth={3.4} strokeLinecap="round" />
+          <path className="tail" d="M-9,-8 C-16,-10 -17,-20 -12,-24" fill="none" stroke="#fffaf0" strokeWidth={1.8} strokeLinecap="round" />
+          <rect x={-7} y={-5} width={3} height={5} rx={1.5} fill="#fffaf0" />
+          <rect x={4} y={-5} width={3} height={5} rx={1.5} fill="#fffaf0" />
+          <ellipse cx={0} cy={-8} rx={10} ry={6} fill="#fffaf0" />
+          <path d="M-6,-13 C-3,-11 -1,-12 0,-14 C-3,-14 -5,-14 -6,-13 Z" fill="#9a8f84" stroke="none" />
+          <path d="M5,-19 L6,-25 L9,-20 Z M11,-20 L14,-25 L14.5,-19 Z" fill="#fffaf0" />
+          <circle cx={10} cy={-15} r={6} fill="#fffaf0" />
+          <path d="M7,-20 C9,-21 11,-20 12,-18 C10,-19 8,-19 7,-20 Z" fill="#e09a5a" stroke="none" />
+          <circle cx={9} cy={-15.5} r={0.9} fill="#2a2238" stroke="none" />
+          <circle cx={13} cy={-15.5} r={0.9} fill="#2a2238" stroke="none" />
+          <path d="M10.5,-13 L11,-12.4 L11.5,-13" fill="none" strokeWidth={0.7} />
+        </g>
+      </g>
+      {meow && (
+        <g transform="translate(18,-46)">
+          <g className="emote">
+            <rect x={-14} y={-9} width={28} height={16} rx={8} fill="#fffaf0" stroke="#2a2238" strokeWidth={1} />
+            <text y={3} textAnchor="middle" fontSize={9} fill="#2a2238">nya</text>
+          </g>
+        </g>
+      )}
+    </g>
+  );
+}
+
 type Item = { depth: number; key: string; el: ReactNode };
 const item = (key: string, depth: number, el: ReactNode): Item => ({ key, depth, el });
 
@@ -116,6 +283,7 @@ function deskItems(slug: string, lit: boolean): Item[] {
         {lit && <circle cx={mx} cy={my} r={34} fill="var(--andon)" opacity={0.14} />}
         {/* mug */}
         <IsoBox gx={gx + 0.25} gy={gy + 0.7} w={0.15} d={0.15} h={8} lift={H} c={PALE} />
+        <DeskProps slug={slug} gx={gx} gy={gy} H={H} />
       </g>
     )),
     item(`${slug}-chair`, s.gx + s.gy - 0.2, (
@@ -296,6 +464,7 @@ function IsoAgent({
   cell,
   from,
   seated,
+  emote,
   selected,
   dimmed,
   reducedMotion,
@@ -306,6 +475,7 @@ function IsoAgent({
   cell: Cell | null;
   from: Cell;
   seated: boolean;
+  emote?: string;
   selected: boolean;
   dimmed: boolean;
   reducedMotion: boolean;
@@ -407,11 +577,11 @@ function IsoAgent({
       }}
     >
       <title>{`${agent.name}: ${status}`}</title>
-      <ellipse className="halo" cx={0} cy={-44} rx={34} ry={54} fill="none" stroke="var(--andon)" strokeWidth={2} strokeDasharray="5 4" />
-      <rect x={-26} y={-92} width={52} height={96} fill="transparent" />
+      <ellipse className="halo" cx={0} cy={-48} rx={36} ry={58} fill="none" stroke="var(--andon)" strokeWidth={2} strokeDasharray="5 4" />
+      <rect x={-28} y={-100} width={56} height={104} fill="transparent" />
       <g transform={seated ? "translate(0,-14)" : undefined}>
         <ChibiFigure agent={agent} seated={seated && !walking} facing={facing} scale={SCALE} />
-        <Overhead state={state} top={-88} size={1.35} />
+        <Overhead state={state} top={-100} size={1.35} emote={emote} />
       </g>
     </g>
   );
@@ -422,6 +592,7 @@ export function FloorView({
   floor,
   world,
   places,
+  emotes,
   sky,
   selected,
   reducedMotion,
@@ -431,6 +602,7 @@ export function FloorView({
   floor: FloorId;
   world: World;
   places: Record<string, Place>;
+  emotes: Record<string, string>;
   sky: [string, string];
   selected: string | null;
   reducedMotion: boolean;
@@ -466,6 +638,7 @@ export function FloorView({
           cell={cell}
           from={from}
           seated={!!atSeat && s.status === "running"}
+          emote={emotes[a.slug]}
           selected={selected === a.slug}
           dimmed={focus.size > 0 && !focus.has(a.slug) && selected !== a.slug}
           reducedMotion={reducedMotion}
@@ -478,6 +651,7 @@ export function FloorView({
     for (const a of company.agents) prevFloor.current[a.slug] = places[a.slug].floor;
   });
 
+  items.push(item("cat", GD + 6, <OfficeCat reducedMotion={reducedMotion} />));
   items.sort((a, b) => a.depth - b.depth);
 
   const [x0] = iso(0, GD);
@@ -581,8 +755,14 @@ export function FloorView({
         </OnWallA>
       )}
 
+      <WallClock clock={world.clock} />
+      <Poster f={floor} />
+
       {/* floor */}
       <polygon points={pts([iso(0, 0), iso(GW, 0), iso(GW, GD), iso(0, GD)])} fill="url(#planks)" />
+      {/* rug in the front aisle */}
+      <polygon points={pts([iso(1, GD - 2.3), iso(GW - 1, GD - 2.3), iso(GW - 1, GD - 0.5), iso(1, GD - 0.5)])} fill="#c4506a" opacity={0.28} />
+      <polygon points={pts([iso(1.3, GD - 2.05), iso(GW - 1.3, GD - 2.05), iso(GW - 1.3, GD - 0.75), iso(1.3, GD - 0.75)])} fill="none" stroke="#fffaf0" strokeOpacity={0.35} strokeWidth={1.5} strokeDasharray="6 5" />
       {active && <polygon points={pts([iso(0, 0), iso(GW, 0), iso(GW, GD), iso(0, GD)])} fill="var(--andon)" opacity={0.06} />}
       {/* floor edge */}
       <polygon points={pts([iso(0, GD), iso(GW, GD), iso(GW, GD, -14), iso(0, GD, -14)])} fill="#6b4a30" />

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { SHELVES, type FloorId } from "@/lib/company";
 import { FLOOR_NAMES, INDOOR } from "@/lib/layout";
 import { STORY } from "@/lib/story";
+import { useEmotes } from "@/lib/emotes";
 import { usePlaces } from "@/lib/wander";
 import { worldAt } from "@/lib/world";
 import { Panel, type Tab } from "./Panel";
@@ -37,6 +38,8 @@ export function Office() {
 
   const world = useMemo(() => worldAt(STORY, step), [step]);
   const places = usePlaces(world, !reducedMotion);
+  const previous = useMemo(() => (step > 0 ? worldAt(STORY, step - 1) : null), [step]);
+  const emotes = useEmotes(world, previous, !reducedMotion);
   const [view, setView] = useState<FloorId | "building">("building");
   const [follow, setFollow] = useState(true);
 
@@ -145,6 +148,7 @@ export function Office() {
             <Scene
               world={world}
               places={places}
+              emotes={emotes}
               selected={selected}
               reducedMotion={reducedMotion}
               onSelectAgent={selectAgent}
@@ -157,6 +161,7 @@ export function Office() {
               floor={view}
               world={world}
               places={places}
+              emotes={emotes}
               sky={skyAt(world.clock)}
               selected={selected}
               reducedMotion={reducedMotion}

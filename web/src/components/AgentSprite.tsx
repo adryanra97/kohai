@@ -12,6 +12,7 @@ export function AgentSprite({
   agent,
   state,
   place,
+  emote,
   selected,
   dimmed,
   reducedMotion,
@@ -20,6 +21,7 @@ export function AgentSprite({
   agent: Agent;
   state: AgentState;
   place: Place;
+  emote?: string;
   selected: boolean;
   dimmed: boolean;
   reducedMotion: boolean;
@@ -112,11 +114,11 @@ export function AgentSprite({
       }}
     >
       <title>{`${agent.name}: ${status}`}</title>
-      <ellipse className="halo" cx={0} cy={-29} rx={24} ry={37} fill="none" stroke="var(--andon)" strokeWidth={1.5} strokeDasharray="4 3" />
+      <ellipse className="halo" cx={0} cy={-30} rx={24} ry={38} fill="none" stroke="var(--andon)" strokeWidth={1.5} strokeDasharray="4 3" />
       {/* hit area */}
       <rect x={-18} y={-64} width={36} height={66} fill="transparent" />
-      <ChibiFigure agent={agent} seated={seated} facing={facing} scale={1.12} />
-      <Overhead state={state} top={-57} />
+      <ChibiFigure agent={agent} seated={seated} facing={facing} scale={0.95} />
+      <Overhead state={state} top={-62} emote={emote} />
     </g>
   );
 }

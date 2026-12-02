@@ -314,10 +314,29 @@ button {
 
 /* ---------- Scene details ---------- */
 .agent { cursor: pointer; }
-.agent .legs { transform-box: fill-box; transform-origin: top center; }
-.agent.walking .leg-a { animation: step 0.36s steps(2) infinite; }
-.agent.walking .leg-b { animation: step 0.36s steps(2) infinite reverse; }
-@keyframes step { 0% { transform: rotate(14deg); } 100% { transform: rotate(-14deg); } }
+.agent .legs, .agent .leg-a, .agent .leg-b, .agent .arm-a, .agent .arm-b, .agent .bob, .agent .eyes, .agent .typing {
+  transform-box: fill-box;
+}
+.agent .eyes { transform-origin: center; animation: blink 4.2s infinite; }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.12); } }
+.agent .bob { transform-origin: bottom center; animation: breathe 2.6s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.025); } }
+.agent.walking .bob { animation: bounce 0.36s ease-in-out infinite; }
+@keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+.agent.walking .leg-a { animation: step 0.36s ease-in-out infinite alternate; }
+.agent.walking .leg-b { animation: step 0.36s ease-in-out infinite alternate-reverse; }
+.agent.walking .arm-a { animation: swing 0.36s ease-in-out infinite alternate; }
+.agent.walking .arm-b { animation: swing 0.36s ease-in-out infinite alternate-reverse; }
+@keyframes step { from { transform: rotate(18deg); } to { transform: rotate(-18deg); } }
+@keyframes swing { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+.agent .typing { animation: type 0.28s steps(2) infinite; }
+@keyframes type { 0% { transform: translateY(0); } 100% { transform: translateY(-1.5px); } }
+.emote { animation: pop 0.35s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.emote { transform-box: fill-box; transform-origin: center; }
+.cat .tail { transform-box: fill-box; transform-origin: bottom left; animation: tail 1.6s ease-in-out infinite alternate; }
+@keyframes tail { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+.cat.walking .catbody { animation: bounce 0.3s ease-in-out infinite; }
 .agent .halo { opacity: 0; }
 .agent:focus-visible { outline: none; }
 .agent:focus-visible .halo, .agent.selected .halo { opacity: 1; }
@@ -329,7 +348,8 @@ button {
 .floor-hit { cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
-  .agent.walking .leg-a, .agent.walking .leg-b, .zzz, .stamp { animation: none; }
+  .agent .eyes, .agent .bob, .agent .typing, .agent.walking .leg-a, .agent.walking .leg-b,
+  .agent.walking .arm-a, .agent.walking .arm-b, .emote, .cat .tail, .stamp { animation: none; }
 }
 
 /* ---------- Smaller screens ---------- */

@@ -520,6 +520,7 @@ function Exterior() {
 export function Scene({
   world,
   places,
+  emotes,
   selected,
   reducedMotion,
   onSelectAgent,
@@ -528,6 +529,7 @@ export function Scene({
 }: {
   world: World;
   places: Record<string, Place>;
+  emotes: Record<string, string>;
   onSelectFloor: (f: FloorId) => void;
   selected: string | null;
   reducedMotion: boolean;
@@ -630,6 +632,7 @@ export function Scene({
             agent={a}
             state={world.agents[a.slug]}
             place={places[a.slug]}
+            emote={emotes[a.slug]}
             selected={selected === a.slug}
             dimmed={focus.size > 0 && !focus.has(a.slug) && selected !== a.slug}
             reducedMotion={reducedMotion}
