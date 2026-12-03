@@ -1,13 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SHELVES, type FloorId } from "@/lib/company";
 import { FLOOR_NAMES, INDOOR } from "@/lib/layout";
 import { STORY } from "@/lib/story";
 import { useEmotes } from "@/lib/emotes";
 import { usePlaces } from "@/lib/wander";
-import { worldAt } from "@/lib/world";
+import { stepDuration, worldAt, worldDuring } from "@/lib/world";
+import { Handoffs, TaskBoard } from "./TaskBoard";
 import { Panel, type Tab } from "./Panel";
 import { skyAt } from "@/lib/sky";
 import { Sidebar } from "./Sidebar";
@@ -17,7 +18,6 @@ const Office3D = dynamic(() => import("./three/Office3D"), {
   loading: () => <div className="office3d loading">Opening the office…</div>,
 });
 
-const STEP_MS = 5200;
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -41,10 +41,43 @@ export function Office() {
   const [shelf, setShelf] = useState<string | null>(null);
   const reducedMotion = useReducedMotion();
 
-  const world = useMemo(() => worldAt(STORY, step), [step]);
-  const places = usePlaces(world, !reducedMotion);
+  const [speed, setSpeed] = useState(1);
+  const [phase, setPhase] = useState(1);
+  const base = useMemo(() => worldAt(STORY, step), [step]);
+  const current = step >= 0 ? STORY[step] : undefined;
+
+  // Each step plays out over its own duration: work lines, handoffs, the clock.
+  const phaseRef = useRef(1);
+  useEffect(() => {
+    if (step < 0 || reducedMotion) {
+      phaseRef.current = 1;
+      setPhase(1);
+      return;
+    }
+    const total = stepDuration(STORY[step]) / speed;
+    const start = performance.now();
+    phaseRef.current = 0;
+    setPhase(0);
+    // A timer, not requestAnimationFrame: the story keeps time even when the 3D view drops frames.
+    const id = window.setInterval(() => {
+      const p = Math.min(1, (performance.now() - start) / total);
+      const q = Math.floor(p * 60) / 60;
+      if (q !== phaseRef.current) {
+        phaseRef.current = q;
+        setPhase(q);
+      }
+      if (p >= 1) window.clearInterval(id);
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [step, speed, reducedMotion]);
+
+  const world = useMemo(
+    () => (step >= 0 ? worldDuring(base, STORY[step], STORY[step + 1], phase) : base),
+    [base, step, phase],
+  );
+  const places = usePlaces(base, !reducedMotion);
   const previous = useMemo(() => (step > 0 ? worldAt(STORY, step - 1) : null), [step]);
-  const emotes = useEmotes(world, previous, !reducedMotion);
+  const emotes = useEmotes(base, previous, !reducedMotion);
   const [view, setView] = useState<FloorId | "building">("building");
   const [follow, setFollow] = useState(true);
 
@@ -55,10 +88,10 @@ export function Office() {
       setView("building");
       return;
     }
-    const floors = new Set(world.focus.map((s) => world.agents[s].at.floor));
+    const floors = new Set(base.focus.map((s) => base.agents[s].at.floor));
     const only = [...floors][0];
     setView(floors.size === 1 && INDOOR.includes(only) ? only : "building");
-  }, [world, follow, mode, step]);
+  }, [base, follow, mode, step]);
 
   const pickView = useCallback((v: FloorId | "building") => {
     setFollow(false);
@@ -72,9 +105,10 @@ export function Office() {
       setPlaying(false);
       return;
     }
-    const id = window.setTimeout(() => setStep((s) => s + 1), step < 0 ? 400 : STEP_MS);
+    if (step >= 0 && phase < 1) return;
+    const id = window.setTimeout(() => setStep((s) => s + 1), step < 0 ? 400 : 900 / speed);
     return () => window.clearTimeout(id);
-  }, [playing, step, last]);
+  }, [playing, step, last, phase, speed]);
 
   const selectAgent = useCallback((slug: string) => {
     setSelected(slug);
@@ -149,6 +183,8 @@ export function Office() {
           </span>
         </div>
 
+        <TaskBoard world={world} phase={phase} />
+
         <div className="scene-wrap" style={{ background: `linear-gradient(${sky[0]}, ${sky[1]})` }}>
           <Office3D
             view={view}
@@ -160,7 +196,17 @@ export function Office() {
             onSelectAgent={selectAgent}
             onSelectShelf={selectShelf}
             onSelectFloor={pickView}
+            phase={phase}
+            handoffs={current?.handoffs ?? []}
+            handoffKey={step}
+            closeUp={mode === "story" && follow}
           />
+          <Handoffs phase={phase} handoffs={step >= 0 ? current?.handoffs ?? [] : []} />
+          {step >= 0 && (
+            <div className="stepbar" aria-hidden="true">
+              <i style={{ width: `${phase * 100}%` }} />
+            </div>
+          )}
         </div>
 
         <div className="storybar">
@@ -236,6 +282,14 @@ export function Office() {
               disabled={step < 0}
             >
               Start over
+            </button>
+            <button
+              className="btn"
+              onClick={() => setSpeed((v) => (v === 1 ? 2 : 1))}
+              aria-label={`Playback speed ${speed} times`}
+              title="Playback speed"
+            >
+              {speed}×
             </button>
             <div className="progress">
               <span className="steps" aria-hidden="true">

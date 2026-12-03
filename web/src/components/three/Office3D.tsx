@@ -23,7 +23,7 @@ import {
   toSpot,
   type Spot3,
 } from "@/lib/place3d";
-import type { World } from "@/lib/world";
+import type { Handoff, World } from "@/lib/world";
 import { C, DeskSet, F, FLOOR_Y, Person, Prop, Shell } from "./kit";
 
 /** Office extras (OB, intern, receptionist): labels only when their floor is open. */
@@ -73,6 +73,13 @@ type Props = {
   onSelectAgent: (slug: string) => void;
   onSelectShelf: (shelf: string) => void;
   onSelectFloor: (f: FloorId) => void;
+  /** 0 to 1 through the current story step. */
+  phase?: number;
+  handoffs?: Handoff[];
+  /** Changes when the step changes, so handoffs fly once per step. */
+  handoffKey?: number;
+  /** Frame the people in focus instead of the whole floor. */
+  closeUp?: boolean;
 };
 
 /* ---------- which floors are on screen ---------- */
@@ -89,7 +96,9 @@ const OFFSET = new THREE.Vector3(-ROOM_W / 2, -STOREY * 3, -ROOM_D / 2);
 /* ---------- camera ---------- */
 type Goal = { pos: THREE.Vector3; target: THREE.Vector3; zoom: number };
 
-function goalFor(view: View, width: number, height: number): Goal {
+type Box2 = { x0: number; x1: number; z0: number; z1: number };
+
+function goalFor(view: View, width: number, height: number, near?: Box2 | null): Goal {
   const building = view === "building";
   const yaw = building ? 0.6 : 0.68;
   const elev = building ? 0.36 : 0.6;
@@ -100,8 +109,13 @@ function goalFor(view: View, width: number, height: number): Goal {
     max = new THREE.Vector3(ROOM_W + 2.0, floorY("RF") + 1.5, ROOM_D + 4.5);
   } else {
     const y = floorY(view);
-    min = new THREE.Vector3(0, y - 0.25, 0);
-    max = new THREE.Vector3(ROOM_W, y + 1.3, ROOM_D + (view === "1F" ? 2.6 : 0.2));
+    if (near) {
+      min = new THREE.Vector3(near.x0, y - 0.25, near.z0);
+      max = new THREE.Vector3(near.x1, y + 1.5, near.z1);
+    } else {
+      min = new THREE.Vector3(0, y - 0.25, 0);
+      max = new THREE.Vector3(ROOM_W, y + 1.3, ROOM_D + (view === "1F" ? 2.6 : 0.2));
+    }
   }
   min.add(OFFSET);
   max.add(OFFSET);
@@ -130,9 +144,37 @@ function goalFor(view: View, width: number, height: number): Goal {
   return { pos: target.clone().addScaledVector(dir, 40), target, zoom };
 }
 
-function CameraRig({ view, reduced }: { view: View; reduced: boolean }) {
+/** A box around the people in focus, padded, at least a few desks wide, inside the room. */
+function nearBox(spots: Spot3[]): Box2 | null {
+  if (!spots.length) return null;
+  const xs = spots.map((s) => s.x);
+  const zs = spots.map((s) => s.z);
+  let x0 = Math.min(...xs) - 1.3, x1 = Math.max(...xs) + 1.3;
+  let z0 = Math.min(...zs) - 1.4, z1 = Math.max(...zs) + 1.0;
+  const grow = (a: number, b: number, min: number): [number, number] => {
+    const pad = Math.max(0, min - (b - a)) / 2;
+    return [a - pad, b + pad];
+  };
+  [x0, x1] = grow(x0, x1, 4.6);
+  [z0, z1] = grow(z0, z1, 3.6);
+  const fit = (a: number, b: number, lo: number, hi: number): [number, number] => {
+    if (a < lo) [a, b] = [lo, b + (lo - a)];
+    if (b > hi) [a, b] = [a - (b - hi), hi];
+    return [Math.max(lo, a), Math.min(hi, b)];
+  };
+  [x0, x1] = fit(x0, x1, 0, ROOM_W);
+  [z0, z1] = fit(z0, z1, 0, ROOM_D);
+  return { x0, x1, z0, z1 };
+}
+
+function CameraRig({ view, reduced, near }: { view: View; reduced: boolean; near: Box2 | null }) {
   const { camera, size } = useThree();
-  const goal = useMemo(() => goalFor(view, size.width, size.height), [view, size.width, size.height]);
+  const key = near ? `${near.x0.toFixed(2)},${near.x1.toFixed(2)},${near.z0.toFixed(2)},${near.z1.toFixed(2)}` : "";
+  const goal = useMemo(
+    () => goalFor(view, size.width, size.height, near),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [view, size.width, size.height, key],
+  );
   const look = useRef<THREE.Vector3 | null>(null);
   useFrame((_, dt) => {
     const cam = camera as THREE.OrthographicCamera;
@@ -1027,6 +1069,9 @@ const TEAM_COLOR: Record<string, string> = {
 
 type Way = { floor: FloorId; x: number; z: number; jump?: boolean };
 
+/** Where each person stands right now (building coordinates), for handoff flights. */
+const POS = new Map<string, THREE.Vector3>();
+
 function aisle(f: FloorId) {
   return f === "GF" ? ROOM_D + 0.9 : ROOM_D - 0.45;
 }
@@ -1068,10 +1113,12 @@ function Agent3D({
   selected,
   focus,
   lift = 0,
+  progress,
   reduced,
   onSelect,
 }: {
   lift?: number;
+  progress?: number;
   slug: string;
   place: Place;
   status: World["agents"][string]["status"];
@@ -1171,6 +1218,9 @@ function Agent3D({
       }
     }
     g.position.set(pos.current.x, floorY(pos.current.floor), pos.current.z);
+    const mine = POS.get(slug) ?? new THREE.Vector3();
+    mine.set(pos.current.x, floorY(pos.current.floor) + (hidden ? -100 : 0), pos.current.z);
+    POS.set(slug, mine);
   });
 
   const hidden = status === "absent" || (spot.hidden && !moving);
@@ -1219,7 +1269,16 @@ function Agent3D({
                 <div className={`tag3d${focus ? " focus" : ""}`}>
                   <span className="tag3d-dot" style={{ background: TEAM_COLOR[agent?.team ?? ""] ?? "#9ba1b8" }} />
                   {name}
-                  {task && <span className="tag3d-task">{task}</span>}
+                  {task && (
+                    <span className="tag3d-task">
+                      {task}
+                      {progress !== undefined && (
+                        <span className="tag3d-prog">
+                          <span style={{ width: `${Math.round(15 + progress * 85)}%` }} />
+                        </span>
+                      )}
+                    </span>
+                  )}
                 </div>
               </>
             )}
@@ -1230,9 +1289,63 @@ function Agent3D({
   );
 }
 
+/* ---------- handoffs ---------- */
+const BOARD_SPOT = new THREE.Vector3(APPROVAL_TABLE.x, floorY("6F"), APPROVAL_TABLE.z);
+const where = (slug: string) => (slug === "board" ? BOARD_SPOT : POS.get(slug));
+
+/** A document flying from one person to another, with its name on it. */
+function Flight({ h, delay, reduced }: { h: Handoff; delay: number; reduced: boolean }) {
+  const ref = useRef<THREE.Group>(null);
+  const t0 = useRef<number | null>(null);
+  const from = useRef<THREE.Vector3 | null>(null);
+  const [state, setState] = useState<"wait" | "fly" | "done">("wait");
+  const DUR = 2.2;
+  useFrame(({ clock }) => {
+    const g = ref.current;
+    if (!g) return;
+    if (t0.current === null) t0.current = clock.elapsedTime + delay;
+    const t = (clock.elapsedTime - t0.current) / DUR;
+    if (t < 0) return;
+    const a = where(h.from);
+    const b = where(h.to);
+    if (!a || !b || a.y < -50 || b.y < -50) return;
+    if (!from.current) from.current = a.clone();
+    if (t >= 1 || reduced) {
+      if (state !== "done") setState("done");
+      return;
+    }
+    if (state !== "fly") setState("fly");
+    const s = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    const p = from.current.clone().lerp(b, s);
+    const arc = 0.9 + from.current.distanceTo(b) * 0.12;
+    p.y += 0.75 + Math.sin(Math.PI * s) * arc;
+    g.position.copy(p);
+    g.rotation.y = clock.elapsedTime * 3;
+  });
+  return (
+    <group ref={ref} visible={state === "fly"}>
+      <Box p={[0, 0, 0]} s={[0.22, 0.02, 0.3]} c="#fffaf0" glow={0.25} />
+      <Box p={[0, 0.012, -0.08]} s={[0.16, 0.005, 0.03]} c="#f3b54a" />
+      <Html center position={[0, 0.25, 0]} zIndexRange={[45, 0]}>
+        {state === "fly" && <div className="flight3d">{h.doc}</div>}
+      </Html>
+    </group>
+  );
+}
+
+function Flights({ handoffs, stepKey, reduced }: { handoffs: Handoff[]; stepKey: number; reduced: boolean }) {
+  return (
+    <>
+      {handoffs.map((h, i) => (
+        <Flight key={`${stepKey}-${i}`} h={h} delay={0.5 + i * 1.1} reduced={reduced} />
+      ))}
+    </>
+  );
+}
+
 /* ---------- the whole office ---------- */
 function Building(props: Props) {
-  const { world, places, emotes, selected, reducedMotion, onSelectAgent, onSelectShelf, onSelectFloor } = props;
+  const { world, places, emotes, selected, reducedMotion, onSelectAgent, onSelectShelf, onSelectFloor, phase, handoffs, handoffKey } = props;
   const lit = useMemo(
     () => new Set(Object.entries(world.agents).filter(([, a]) => a.status === "running").map(([s]) => s)),
     [world],
@@ -1254,6 +1367,7 @@ function Building(props: Props) {
       <Quality {...fp} />
       <Executive {...fp} waiting={waiting} stamp={world.stamp} />
       <Roof />
+      <Flights handoffs={handoffs ?? []} stepKey={handoffKey ?? -1} reduced={reducedMotion} />
       {company.agents.map((a) => {
         const s = world.agents[a.slug];
         return (
@@ -1268,6 +1382,7 @@ function Building(props: Props) {
             selected={selected === a.slug}
             focus={focus.has(a.slug)}
             lift={Math.max(0, speakers.indexOf(a.slug))}
+            progress={phase !== undefined && s.status === "running" && s.task ? phase : undefined}
             reduced={reducedMotion}
             onSelect={onSelectAgent}
           />
@@ -1287,7 +1402,12 @@ PRELOAD.forEach((n) => useGLTF.preload(F(n)));
 Object.values(MODEL).forEach((m) => useGLTF.preload(C(m)));
 
 export default function Office3D(props: Props) {
-  const { view, reducedMotion } = props;
+  const { view, reducedMotion, world, closeUp } = props;
+  const near = useMemo(() => {
+    if (!closeUp || view === "building") return null;
+    const spots = world.focus.map((s) => toSpot(world.agents[s].at)).filter((sp) => sp.floor === view && !sp.hidden);
+    return nearBox(spots);
+  }, [closeUp, view, world.focus, world.agents]);
   const label =
     view === "building"
       ? "The whole Mirai K.K. building, floors 1F to 6F. Select a floor or a person."
@@ -1296,7 +1416,7 @@ export default function Office3D(props: Props) {
     <div className="office3d" role="img" aria-label={label}>
       <Canvas shadows dpr={[1, 2]} gl={{ antialias: true, alpha: true }}>
         <OrthographicCamera makeDefault position={[20, 20, 20]} zoom={30} near={-100} far={200} />
-        <CameraRig view={view} reduced={reducedMotion} />
+        <CameraRig view={view} reduced={reducedMotion} near={near} />
         <hemisphereLight args={["#fff1dc", "#3a3550", 1.15]} />
         <directionalLight
           position={[9, 16, 12]}

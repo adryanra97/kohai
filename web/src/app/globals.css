@@ -387,3 +387,60 @@ button {
 .lab-tabs { position: absolute; top: 12px; left: 24px; z-index: 20; display: flex; gap: 6px; }
 .lab-tabs button { padding: 5px 14px; border-radius: 999px; border: 1px solid var(--line); font-size: var(--t-sm); background: var(--yoru-deep); }
 .lab-tabs button[aria-pressed="true"] { background: var(--washi); color: var(--yoru); border-color: var(--washi); }
+
+/* Task board above the office */
+.taskboard {
+  margin: 0 24px 10px;
+  display: grid;
+  grid-template-columns: 1fr 2.2fr 1.2fr 0.8fr;
+  gap: 8px;
+}
+.tb-col h3 { margin: 0 0 4px; font-size: 11px; font-weight: 500; color: var(--fog); }
+.tb-col h3 span { color: var(--washi); margin-left: 2px; }
+.tb-col { min-width: 0; }
+.tb-cards { display: flex; gap: 5px; min-height: 40px; overflow: hidden; }
+.tb-card {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 190px;
+  font-size: 11px;
+  line-height: 1.25;
+  color: #2a2238;
+  background: #fffaf0;
+  border-radius: 6px;
+  padding: 4px 6px;
+  animation: pop 0.3s var(--ease) both;
+}
+.tb-line { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-card b { font-family: "M PLUS 1 Code", ui-monospace, monospace; font-weight: 500; font-size: 10px; color: #5d6178; }
+.tb-card small { display: flex; align-items: center; gap: 4px; font-size: 10px; color: #5d6178; white-space: nowrap; overflow: hidden; }
+.tb-card i, .tb-hand i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
+.tb-card.blocked { box-shadow: inset 3px 0 0 #d8432f; }
+.tb-bar { display: block; height: 3px; border-radius: 2px; background: #2a223822; margin-top: 3px; overflow: hidden; }
+.tb-bar span { display: block; height: 100%; background: var(--andon); transition: width 0.3s linear; }
+.tb-proj { display: inline-block; font-size: 9px; line-height: 1.4; border-radius: 3px; padding: 0 4px; color: #2a2238; margin: 1px 0; }
+.tb-empty, .tb-more { align-self: center; font-size: 10.5px; color: var(--fog); }
+.tb-empty { opacity: 0.5; }
+.tb-hand {
+  position: absolute; left: 12px; top: 12px; z-index: 50; pointer-events: none;
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start;
+}
+.tb-hand li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--washi);
+  background: #161a2bd9;
+  border: 1px solid #ece6d82e;
+  border-radius: 999px;
+  padding: 3px 10px 3px 4px;
+  opacity: 0.35;
+  transition: opacity 0.3s ease;
+}
+.tb-hand li.on { opacity: 1; border-color: var(--andon); }
+.tb-doc { background: #fffaf0; color: #2a2238; border-radius: 999px; padding: 0 8px; font-size: 10.5px; }
+.stepbar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #ece6d81a; z-index: 50; }
+.stepbar i { display: block; height: 100%; background: var(--andon); }
+@media (max-width: 900px) { .taskboard { grid-template-columns: 1fr 1fr; margin: 0 12px 8px; } }
+@media (prefers-reduced-motion: reduce) { .tb-card { animation: none; } }
